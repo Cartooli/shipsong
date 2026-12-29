@@ -86,20 +86,57 @@ export function makeClient({ token, fetchImpl = globalThis.fetch, now = Date.now
   return { get, paginate };
 }
 
-/* Cheap check summary for one open pull: failing check names when GitHub shares them. */
+/* Every item of a paged { total_count, [key]: [...] } answer, or null when any of it could not be read. */
+async function readAll(client, path, key) {
+  const out = [];
+  let url = path, total = 0;
+  try {
+    while (url) {
+      const { data, link } = await client.get(url);
+      if (!Array.isArray(data[key])) return null;
+      out.push(...data[key]);
+      total = data.total_count ?? 0;
+      url = link.next || null;
+    }
+  } catch { return null; }
+  return out.length >= total ? out : null;
+}
+
+/* Check summary for one open pull.
+   Tests count as checked only when both lists were read in full, nothing in them is unfinished or went wrong,
+   and at least one run or status succeeded. Skipped and neutral runs are fine, but prove nothing by themselves.
+   Failing names go in red. */
+const FINE = new Set(["success", "skipped", "neutral"]);
 export async function checkDetail(client, owner, repo, sha) {
   const blank = { clash: false, files: [], red: [], tests: false, miss: [], legal: null, said: null };
   if (!sha) return blank;
-  try {
-    const { data } = await client.get(
-      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits/${encodeURIComponent(sha)}/check-runs?per_page=100`,
-    );
-    const runs = data.check_runs || [];
-    const red = [...new Set(runs.filter(r => r.conclusion === "failure" || r.conclusion === "timed_out").map(r => r.name).filter(Boolean))];
-    return { ...blank, red, tests: true, miss: [] };
-  } catch {
-    return blank;
+  const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits/${encodeURIComponent(sha)}`;
+  const runs = await readAll(client, `${base}/check-runs?per_page=${PER_PAGE}`, "check_runs");
+  const statuses = await readAll(client, `${base}/status?per_page=${PER_PAGE}`, "statuses");
+
+  const list = runs || [], stats = statuses || [];
+  if (!list.length && !stats.length) return blank;
+
+  const red = [];
+  const passed = list.some(r => r.status === "completed" && r.conclusion === "success") || stats.some(s => s.state === "success");
+  let ok = runs !== null && statuses !== null && passed;
+  for (const r of list) {
+    if (r.status !== "completed" || !FINE.has(r.conclusion)) {
+      ok = false;
+      if (r.conclusion === "failure" || r.conclusion === "timed_out") {
+        if (r.name) red.push(r.name);
+      }
+    }
   }
+  for (const s of stats) {
+    if (s.state !== "success") {
+      ok = false;
+      if (s.state === "failure" || s.state === "error") {
+        if (s.context) red.push(s.context);
+      }
+    }
+  }
+  return { ...blank, red: [...new Set(red)], tests: ok };
 }
 
 export async function listMergedPulls(client, owner, repo, sinceMs) {
@@ -170,7 +207,8 @@ export async function buildFile({
   file.from = since;
   file.rows = rows;
   file.open = settleOpen(open);
-  file.trouble = rows.length ? null : { why: "No merged changes in the last 90 days yet." };
+  /* An empty window is a normal new-repo picture, not a failed update. */
+  file.trouble = null;
   return file;
 }
 
@@ -196,7 +234,8 @@ if (isMain) {
     repo: repoSlug(),
   });
   const when = new Date(report.built).toLocaleString("en-US", {
-    weekday: "long", hour: "numeric", minute: "2-digit", timeZone: report.timezone || "UTC",
+    weekday: "long", year: "numeric", month: "long", day: "numeric",
+    hour: "numeric", minute: "2-digit", timeZone: report.timezone || "UTC",
   });
   console.log(`shipsong: wrote ${out} for ${report.repo} (${report.rows.length} changes, ${report.open.length} open). Updated ${when}.`);
 }
