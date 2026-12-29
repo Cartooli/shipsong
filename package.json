@@ -6,7 +6,7 @@
     "node": "22.x"
   },
   "scripts": {
-    "test": "node test/shape.test.mjs && node test/read-github.test.mjs && node test/leak.test.mjs",
+    "test": "node test/shape.test.mjs && node test/read-github.test.mjs && node test/viewer.test.mjs && node test/leak.test.mjs",
     "test:page": "node test/page.check.mjs shots",
     "sample": "node test/sample.mjs"
   }

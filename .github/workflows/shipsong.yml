@@ -39,9 +39,10 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_REPOSITORY: ${{ github.repository }}
         run: |
-          mkdir -p site
-          cp core/render/index.html core/render/view.js site/
-          node core/read-github.mjs site/data.json
+          mkdir -p site/view
+          cp core/render/index.html core/render/view.js core/render/parse-repo.js core/render/view-fetch.js site/
+          cp core/render/view/index.html core/render/view/browse.js core/render/view/lookup.js site/view/
+          node core/read-github-cli.mjs site/data.json
 
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

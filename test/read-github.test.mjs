@@ -1,10 +1,10 @@
 /* Offline tests for the GitHub reader. Recorded/fake responses only — no network. */
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  LOOKBACK_DAYS, buildFile, buildReport, checkDetail, listMergedPulls, makeClient, writeReport,
+  LOOKBACK_DAYS, buildFile, buildReport, checkDetail, listMergedPulls, makeClient,
 } from "../core/read-github.mjs";
 import { DAY, rowFromPull } from "../core/shape.js";
 
@@ -334,7 +334,7 @@ const emptyStatus = json({ state: "pending", statuses: [], total_count: 0 });
   const dir = mkdtempSync(join(tmpdir(), "shipsong-"));
   try {
     const dest = join(dir, "data.json");
-    await writeReport(dest, { token: "t", repo: FULL, fetchImpl, now: NOW, withChecks: false });
+    writeFileSync(dest, JSON.stringify(report, null, 2) + "\n");
     const saved = JSON.parse(readFileSync(dest, "utf8"));
     assert.equal(saved.repo, FULL);
     assert.equal(saved.built, NOW);

@@ -21,14 +21,42 @@ When it finishes, your picture is at `https://<you>.github.io/<this-repo>/`. The
 - GitHub pauses scheduled workflows after about **60 days** with no activity in the repo. Push a commit or run the workflow by hand to wake it up; the page's "last updated" line tells you how fresh the picture is.
 - Optional: edit `core/settings.js` if you want a different timezone than UTC (the colours live there too).
 
+## Look up any public repo
+
+The `/view` page on this project's Pages site lets anyone paste a `github.com/owner/repo` link and see that repo's Shipsong picture.
+
+1. First it tries the repo's own published file at `https://<owner>.github.io/<repo>/data.json` (if that template page is set up).
+2. If that file is missing, it asks a small Cloudflare Worker lookup service, which reads public pull requests from GitHub and shapes them the same way.
+3. The browser keeps each result for one hour so repeat visits stay light.
+
+Only links that look exactly like `github.com/owner/repo` are accepted. Private repos, missing repos, a full day of lookups, and too many lookups from one network each get a plain-language message.
+
+### Caps and limits
+
+- **Daily cap:** the Worker counts every GitHub API call it makes. Once it reaches **100,000** calls in a UTC day, further lookups get a “busy today” answer until midnight UTC. Cache hits do not count.
+- **Per visitor:** at most **30** lookup-service requests per hour per IP. Cache hits do not count here either.
+- Cap size is a Worker config value (`DAILY_LOOKUP_CAP`), defaulting to `100000`.
+
+### Deploy the lookup Worker
+
+From the `worker/` folder (Cloudflare account already set up; free or included Workers features only; `workers.dev` URL, no custom domain):
+
+```bash
+cd worker
+npx wrangler deploy
+npx wrangler secret put GITHUB_READ_TOKEN
+```
+
+Basic Workers logs stay on; tracing is off on purpose so this Worker never adds cost. Create the token as a **fine-grained** GitHub personal access token with **no repository access** and an expiry date. The service only reads public repos, so the token needs no scopes. Put the Worker URL into `core/render/view/lookup.js` if Wrangler prints a host that differs from the one checked in.
+
 ## Local sample
 
 The sample in this repo draws made-up data for `example/sprout` from `core/render/data.json`. Nothing on the page can change your repo; it only draws the picture.
 
 ```bash
 node test/sample.mjs          # refresh the sample data.json
-npx --yes serve core/render   # open the picture locally
-npm test                      # shaping, reader (offline), and leak checks
+npx --yes serve core/render   # open the picture locally (also /view/)
+npm test                      # shaping, reader, viewer (offline), and leak checks
 ```
 
 See [docs/data.json.md](docs/data.json.md) for the data format.

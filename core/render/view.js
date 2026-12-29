@@ -21,16 +21,29 @@ const offline = () => boot("No connection", "The picture couldn't be reached. Ch
 
 let D = null;
 async function load() {
-  let r, j;
-  try { r = await fetch("./data.json", { cache: "no-store" }); j = await r.json().catch(() => ({})); }
-  catch { return offline(); }
-  if (!r.ok) return boot("Something broke", "The saved picture couldn't be read.");
+  let j;
+  try {
+    if (typeof globalThis.shipsongLoadData === "function") {
+      j = await globalThis.shipsongLoadData({ boot, offline });
+      if (j == null) return;
+    } else {
+      let r;
+      try { r = await fetch("./data.json", { cache: "no-store" }); j = await r.json().catch(() => ({})); }
+      catch { return offline(); }
+      if (!r.ok) return boot("Something broke", "The saved picture couldn't be read.");
+    }
+  } catch { return offline(); }
   if (!j || !Array.isArray(j.shapes) || !Array.isArray(j.rows)) return boot("Nothing yet", "There is no picture data yet.");
   D = j; $("#boot").hidden = true; start();
 }
 
 let started = false, api = null;
 function start() { if (api) api.stop(); api = app(); if (!started) { started = true; addEventListener("resize", () => api.resize()); addEventListener("keydown", e => api.key(e)); addEventListener("pointermove", e => api.look(e), { passive: true }); document.fonts?.ready.then(() => api.refit()); } }
+/* Used by /view after the paste form loads a picture. */
+globalThis.shipsongPaint = data => {
+  if (!data || !Array.isArray(data.shapes) || !Array.isArray(data.rows)) return boot("Nothing yet", "There is no picture data yet.");
+  D = data; $("#boot").hidden = true; start();
+};
 
 function app() {
 const SHAPES = D.shapes, N = SHAPES.length, NOW = D.today, CUR = D.months[0], PREV = D.months[1] || null;
