@@ -1,2 +1,2 @@
 /* URL of the Shipsong lookup Worker. Leave empty until after `wrangler deploy`, then paste the workers.dev URL. */
-export const LOOKUP_URL = "https://shipsong-lookup.rob-a03.workers.dev";
+export const LOOKUP_URL = "";
