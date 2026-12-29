@@ -17,12 +17,12 @@ The sample in this repo is a **view payload**: the shape already prepared for th
 | `from` | Oldest day kept, `YYYY-MM-DD`. |
 | `health` | `{ ok, state, hours }` — `fresh`, `late`, `failed`, or `empty`. |
 | `trouble` | Plain-language reason if the last build failed, or `null`. |
-| `why` | Map of reason keys to short sentences for open changes. |
+| `why` | Map of reason keys to short neutral sentences shown for open changes (for example `delete` → "It removes something.", `kids` → "It touches personal data."). Keys and colours stay fixed; only the wording is public-facing. |
 | `shapes` | The four bouncing shapes: new, fixed, nicer, upkeep. |
 | `months` | Up to three month keys (`YYYY-MM`) with day-by-day words. |
 | `rows` | Changes in those months. |
 | `year` | Compact day totals for the year strip. |
-| `open` | Open pull requests that may need a person's yes. |
+| `open` | Open pull requests that may need a decision on GitHub. |
 | `unread` | How many open changes had tests that could not be read. |
 
 ## `shapes[]`
