@@ -9,6 +9,7 @@ import { REPO } from "./settings.js";
 export const LOOKBACK_DAYS = 90;
 const PER_PAGE = 100;
 const MAX_RETRIES = 6;
+const DEFAULT_MAX_LIST_PAGES = 50;
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
@@ -25,10 +26,19 @@ function parseLink(header) {
   return next;
 }
 
-/* One GitHub REST call with pagination helpers and gentle rate-limit waits. */
-export function makeClient({ token, fetchImpl = globalThis.fetch, now = Date.now } = {}) {
+/* One GitHub REST call with pagination helpers and gentle rate-limit waits.
+   rateLimitMode: "retry" (CLI default) waits and retries; "fail" throws immediately (Worker maps to busy). */
+export function makeClient({
+  token,
+  fetchImpl = globalThis.fetch,
+  now = Date.now,
+  apiBase = "https://api.github.com",
+  rateLimitMode = "retry",
+} = {}) {
   if (!token) throw new Error("GITHUB_TOKEN is missing");
   if (typeof fetchImpl !== "function") throw new Error("fetch is not available");
+  const base = String(apiBase || "https://api.github.com").replace(/\/+$/, "");
+  const failFast = rateLimitMode === "fail";
 
   async function request(url, attempt = 0) {
     const res = await fetchImpl(url, {
@@ -42,6 +52,12 @@ export function makeClient({ token, fetchImpl = globalThis.fetch, now = Date.now
     const remaining = Number(res.headers.get("x-ratelimit-remaining"));
     const reset = Number(res.headers.get("x-ratelimit-reset"));
     if (res.status === 403 || res.status === 429) {
+      if (failFast) {
+        const body = await res.text().catch(() => "");
+        const err = new Error(`GitHub rate limit (${res.status}): ${body.slice(0, 200)}`);
+        err.code = "busy";
+        throw err;
+      }
       if (attempt >= MAX_RETRIES) throw new Error(`GitHub rate limit after ${attempt} waits (${res.status})`);
       const retryAfter = Number(res.headers.get("retry-after"));
       let waitMs = 0;
@@ -64,17 +80,20 @@ export function makeClient({ token, fetchImpl = globalThis.fetch, now = Date.now
   }
 
   async function get(path) {
-    const url = path.startsWith("http") ? path : `https://api.github.com${path}`;
+    const url = path.startsWith("http") ? path : `${base}${path}`;
     return request(url);
   }
 
-  async function paginate(path) {
+  async function paginate(path, { maxPages = DEFAULT_MAX_LIST_PAGES } = {}) {
     const out = [];
-    let url = path.startsWith("http") ? path : `https://api.github.com${path}`;
+    let url = path.startsWith("http") ? path : `${base}${path}`;
+    let pages = 0;
     while (url) {
+      if (pages >= maxPages) break;
       const { data, link } = await request(url);
       if (!Array.isArray(data)) throw new Error(`expected a list from ${url}`);
       out.push(...data);
+      pages += 1;
       url = link.next || null;
     }
     return out;
@@ -136,12 +155,15 @@ export async function checkDetail(client, owner, repo, sha) {
   return { ...blank, red: [...new Set(red)], tests: ok };
 }
 
-export async function listMergedPulls(client, owner, repo, sinceMs) {
+export async function listMergedPulls(client, owner, repo, sinceMs, { maxPages = DEFAULT_MAX_LIST_PAGES } = {}) {
   const path = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls?state=closed&sort=updated&direction=desc&per_page=${PER_PAGE}`;
   const merged = [];
-  let url = `https://api.github.com${path}`;
+  let url = path;
+  let pages = 0;
   while (url) {
+    if (pages >= maxPages) break;
     const { data, link } = await client.get(url);
+    pages += 1;
     let oldestUpdate = Infinity;
     for (const pr of data) {
       const updated = Date.parse(pr.updated_at || pr.closed_at || 0);
@@ -157,9 +179,10 @@ export async function listMergedPulls(client, owner, repo, sinceMs) {
   return merged;
 }
 
-export async function listOpenPulls(client, owner, repo) {
+export async function listOpenPulls(client, owner, repo, { maxPages = DEFAULT_MAX_LIST_PAGES } = {}) {
   return client.paginate(
     `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/pulls?state=open&sort=updated&direction=desc&per_page=${PER_PAGE}`,
+    { maxPages },
   );
 }
 
@@ -169,16 +192,19 @@ export async function buildFile({
   fetchImpl = globalThis.fetch,
   now = Date.now(),
   withChecks = true,
+  maxListPages = DEFAULT_MAX_LIST_PAGES,
+  apiBase = "https://api.github.com",
+  rateLimitMode = "retry",
 } = {}) {
   const [owner, name] = String(repo).split("/");
   if (!owner || !name) throw new Error(`repo must look like owner/name (got ${repo})`);
-  const client = makeClient({ token, fetchImpl, now: () => now });
+  const client = makeClient({ token, fetchImpl, now: () => now, apiBase, rateLimitMode });
   const since = now - LOOKBACK_DAYS * DAY;
 
-  const closed = await listMergedPulls(client, owner, name, since);
+  const closed = await listMergedPulls(client, owner, name, since, { maxPages: maxListPages });
   const rows = closed.map(rowFromPull).filter(Boolean).sort((a, b) => b[4] - a[4]);
 
-  const openPrs = await listOpenPulls(client, owner, name);
+  const openPrs = await listOpenPulls(client, owner, name, { maxPages: maxListPages });
   const open = [];
   for (const pr of openPrs) {
     const bot = pr.user?.type === "Bot" || /\[bot\]$/i.test(pr.user?.login || "");

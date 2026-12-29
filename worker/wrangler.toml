@@ -4,8 +4,9 @@ compatibility_date = "2026-12-29"
 workers_dev = true
 
 [vars]
-DAILY_LOOKUP_CAP = "100000"
+DAILY_LOOKUP_CAP = "20000"
 PAGES_ORIGIN = "https://cartooli.github.io"
+# GITHUB_API_BASE is optional (tests only); production uses https://api.github.com
 
 [[durable_objects.bindings]]
 name = "LIMITS"

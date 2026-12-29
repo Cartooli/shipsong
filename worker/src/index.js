@@ -1,10 +1,13 @@
 /* Shipsong public-repo lookup Worker.
    Reads public GitHub repos only (GITHUB_READ_TOKEN, no scopes), shapes through shared core,
-   caches each repo for one hour, and caps GitHub-bound lookups with a Durable Object. */
+   caps cost with one Durable Object RPC per lookup, and uses Cache API only off workers.dev. */
 import { buildReport } from "../../core/read-github.mjs";
 import { parseRepoSlug } from "../../core/parse-repo.js";
 import { corsHeaders, DEFAULT_PAGES_ORIGIN } from "../../core/cors.js";
-import { DEFAULT_DAILY_CAP, DEFAULT_VISITOR_LIMIT } from "../../core/limits.js";
+import {
+  DEFAULT_DAILY_CAP, DEFAULT_VISITOR_LIMIT, MAX_GITHUB_CALLS_PER_LOOKUP,
+  MAX_LIST_PAGES, isWorkersDevHost,
+} from "../../core/limits.js";
 import { LookupLimits } from "./limits-do.js";
 
 export { LookupLimits };
@@ -27,7 +30,17 @@ function cacheKeyUrl(slug) {
   return CACHE_PREFIX + slug.toLowerCase();
 }
 
-async function matchCache(slug) {
+function canUseCacheApi(request) {
+  /* Cache API is reliable on custom domains; on *.workers.dev it often does nothing. */
+  try {
+    return !isWorkersDevHost(new URL(request.url).hostname);
+  } catch {
+    return false;
+  }
+}
+
+async function matchCache(slug, enabled) {
+  if (!enabled) return null;
   try {
     return await caches.default.match(new Request(cacheKeyUrl(slug)));
   } catch {
@@ -35,7 +48,8 @@ async function matchCache(slug) {
   }
 }
 
-async function putCache(slug, response, ctx) {
+async function putCache(slug, response, ctx, enabled) {
+  if (!enabled) return response;
   try {
     const headers = new Headers(response.headers);
     headers.set("Cache-Control", `public, max-age=${CACHE_TTL_SECONDS}`);
@@ -58,6 +72,23 @@ function visitorIp(request) {
     || "unknown";
 }
 
+function classifyGithubError(err) {
+  const msg = String(err?.message || err);
+  if (err?.code === "busy" || err?.code === "page_cap" || /busy|page_cap/.test(msg)) {
+    return { error: "busy", message: "The lookup service is busy today. Try again after midnight UTC.", status: 429 };
+  }
+  if (/\b429\b/.test(msg) || /rate limit/i.test(msg) || /API rate limit/i.test(msg)) {
+    return { error: "busy", message: "The lookup service is busy today. Try again after midnight UTC.", status: 429 };
+  }
+  if (/\b403\b/.test(msg) && /rate limit|secondary rate/i.test(msg)) {
+    return { error: "busy", message: "The lookup service is busy today. Try again after midnight UTC.", status: 429 };
+  }
+  if (/\b403\b/.test(msg)) {
+    return { error: "private", message: "That repo looks private. This viewer only draws public repos.", status: 403 };
+  }
+  return { error: "not_found", message: "We couldn't find that public repo.", status: 404 };
+}
+
 async function handleLookup(request, env, ctx) {
   const url = new URL(request.url);
   const use = parseRepoSlug(url.searchParams.get("repo") || "");
@@ -66,32 +97,45 @@ async function handleLookup(request, env, ctx) {
   }
 
   const { slug } = use;
-  const cached = await matchCache(slug);
+  const useCache = canUseCacheApi(request);
+  const cached = await matchCache(slug, useCache);
   if (cached) return new Response(cached.body, cached);
 
   const limits = limitsStub(env);
-  const visitor = await limits.claimVisitorLookup(visitorIp(request), DEFAULT_VISITOR_LIMIT);
-  if (!visitor.ok) {
+  const cap = Number(env.DAILY_LOOKUP_CAP) || DEFAULT_DAILY_CAP;
+  const started = await limits.beginLookup({
+    ip: visitorIp(request),
+    githubBudget: MAX_GITHUB_CALLS_PER_LOOKUP,
+    dailyCap: cap,
+    visitorLimit: DEFAULT_VISITOR_LIMIT,
+  });
+  if (!started.ok) {
+    if (started.reason === "visitor_limit") {
+      return json(errorBody(
+        "visitor_limit",
+        "You've looked up too many repos from this network in the last hour. Try again in a bit.",
+      ), 429);
+    }
     return json(errorBody(
-      "visitor_limit",
-      "You've looked up too many repos from this network in the last hour. Try again in a bit.",
+      "busy",
+      "The lookup service is busy today. Try again after midnight UTC.",
     ), 429);
   }
 
-  const cap = Number(env.DAILY_LOOKUP_CAP) || DEFAULT_DAILY_CAP;
   const token = env.GITHUB_READ_TOKEN;
   if (!token) {
     return json(errorBody("misconfigured", "The lookup service is not ready yet."), 503);
   }
 
+  let left = started.githubBudget;
   let githubCalls = 0;
   const countingFetch = async (input, init) => {
-    const claim = await limits.claimGitHubLookups(1, cap);
-    if (!claim.ok) {
-      const err = new Error("busy");
-      err.code = "busy";
+    if (left < 1) {
+      const err = new Error("page_cap");
+      err.code = "page_cap";
       throw err;
     }
+    left -= 1;
     githubCalls += 1;
     return fetch(input, init);
   };
@@ -102,31 +146,22 @@ async function handleLookup(request, env, ctx) {
       repo: slug,
       fetchImpl: countingFetch,
       withChecks: false,
+      maxListPages: MAX_LIST_PAGES,
+      apiBase: env.GITHUB_API_BASE || "https://api.github.com",
+      rateLimitMode: "fail",
     });
     const response = new Response(JSON.stringify(report), {
       status: 200,
       headers: {
         "Content-Type": "application/json; charset=utf-8",
-        "Cache-Control": `public, max-age=${CACHE_TTL_SECONDS}`,
+        "Cache-Control": useCache ? `public, max-age=${CACHE_TTL_SECONDS}` : "no-store",
         "X-Shipsong-Lookups": String(githubCalls),
       },
     });
-    return putCache(slug, response, ctx);
+    return putCache(slug, response, ctx, useCache);
   } catch (err) {
-    if (err?.code === "busy" || err?.message === "busy") {
-      return json(errorBody(
-        "busy",
-        "The lookup service is busy today. Try again after midnight UTC.",
-      ), 429);
-    }
-    const msg = String(err?.message || err);
-    if (/\b403\b/.test(msg)) {
-      return json(errorBody(
-        "private",
-        "That repo looks private. This viewer only draws public repos.",
-      ), 403);
-    }
-    return json(errorBody("not_found", "We couldn't find that public repo."), 404);
+    const mapped = classifyGithubError(err);
+    return json(errorBody(mapped.error, mapped.message), mapped.status);
   }
 }
 

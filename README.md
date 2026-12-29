@@ -33,9 +33,9 @@ Only links that look exactly like `github.com/owner/repo` are accepted. Private 
 
 ### Caps and limits
 
-- **Daily cap:** the Worker counts every GitHub API call it makes. Once it reaches **100,000** calls in a UTC day, further lookups get a “busy today” answer until midnight UTC. Cache hits do not count.
-- **Per visitor:** at most **30** lookup-service requests per hour per IP. Cache hits do not count here either.
-- Cap size is a Worker config value (`DAILY_LOOKUP_CAP`), defaulting to `100000`.
+- **Daily cap:** each lookup reserves up to **4** GitHub API calls (2 pages for merged PRs, 2 for open) in **one** Durable Object request. Once reserved units reach **20,000** in a UTC day (`DAILY_LOOKUP_CAP`), further lookups get a “busy today” answer until midnight UTC. That is at most **5,000** lookups/day, or about **155,000** Workers requests and **155,000** Durable Object requests per 31-day month — well under the Workers Paid included **10M** Workers requests and **1M** Durable Object requests.
+- **Per visitor:** at most **30** lookup-service requests per hour per IP (same Durable Object call).
+- Edge Cache API is used only when the Worker is not on `*.workers.dev`. On the default `workers.dev` host the platform cache often does nothing, so do not rely on it there; the browser still keeps each result for one hour.
 
 ### Deploy the lookup Worker
 
@@ -47,7 +47,7 @@ npx wrangler deploy
 npx wrangler secret put GITHUB_READ_TOKEN
 ```
 
-Basic Workers logs stay on; tracing is off on purpose so this Worker never adds cost. Create the token as a **fine-grained** GitHub personal access token with **no repository access** and an expiry date. The service only reads public repos, so the token needs no scopes. Put the Worker URL into `core/render/view/lookup.js` if Wrangler prints a host that differs from the one checked in.
+Basic Workers logs stay on; tracing is off on purpose so this Worker never adds cost. Create the token as a **fine-grained** GitHub personal access token with **no repository access** and an expiry date. The service only reads public repos, so the token needs no scopes. After deploy, put the printed Worker URL into `core/render/view/lookup.js` (it starts empty on purpose).
 
 ## Local sample
 
@@ -56,7 +56,7 @@ The sample in this repo draws made-up data for `example/sprout` from `core/rende
 ```bash
 node test/sample.mjs          # refresh the sample data.json
 npx --yes serve core/render   # open the picture locally (also /view/)
-npm test                      # shaping, reader, viewer (offline), and leak checks
+npm test                      # shaping, reader, viewer, Worker (wrangler), and leak checks
 ```
 
 See [docs/data.json.md](docs/data.json.md) for the data format.
