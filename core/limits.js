@@ -55,3 +55,23 @@ export function utcHourKey(ms = Date.now()) {
 export function isWorkersDevHost(hostname) {
   return String(hostname || "").toLowerCase().endsWith(".workers.dev");
 }
+
+/* Remembers refusals that cannot change until the UTC hour (visitor) or day (busy) rolls over. */
+export function createRefusalMemory(maxVisitors = 1000) {
+  let busyDay = "";
+  let hour = "";
+  let visitors = new Set();
+  return {
+    get(ip, now = Date.now()) {
+      if (busyDay === utcDayKey(now)) return "busy";
+      if (hour === utcHourKey(now) && visitors.has(ip)) return "visitor_limit";
+      return null;
+    },
+    remember(reason, ip, now = Date.now()) {
+      if (reason === "busy") { busyDay = utcDayKey(now); return; }
+      if (reason !== "visitor_limit") return;
+      if (hour !== utcHourKey(now)) { hour = utcHourKey(now); visitors = new Set(); }
+      if (visitors.size < maxVisitors) visitors.add(ip);
+    },
+  };
+}

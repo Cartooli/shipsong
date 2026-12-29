@@ -4,7 +4,7 @@ import http from "node:http";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import { unstable_dev } from "wrangler";
-import { DEFAULT_DAILY_CAP, MAX_GITHUB_CALLS_PER_LOOKUP, beginLookupState } from "../core/limits.js";
+import { DEFAULT_DAILY_CAP, MAX_GITHUB_CALLS_PER_LOOKUP, beginLookupState, createRefusalMemory } from "../core/limits.js";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const workerDir = join(root, "worker");
@@ -30,9 +30,24 @@ const workerDir = join(root, "worker");
   assert.equal(busy.reason, "busy");
 }
 
+/* ---- remembered refusals expire with their UTC hour / day ---- */
+{
+  const t = Date.parse("2026-01-01T10:30:00Z");
+  const m = createRefusalMemory(1);
+  assert.equal(m.get("a", t), null);
+  m.remember("visitor_limit", "a", t);
+  m.remember("visitor_limit", "b", t);
+  assert.equal(m.get("a", t), "visitor_limit");
+  assert.equal(m.get("b", t), null, "memory is bounded");
+  assert.equal(m.get("a", t + 3600e3), null);
+  m.remember("busy", "a", t);
+  assert.equal(m.get("c", t), "busy");
+  assert.equal(m.get("c", t + 86400e3), null);
+}
+
 function githubMock() {
   const hits = [];
-  const state = { forceRateLimit: false };
+  const state = { forceRateLimit: false, forceForbidden: false };
   const server = http.createServer((req, res) => {
     hits.push(req.url);
     res.setHeader("Content-Type", "application/json");
@@ -40,6 +55,11 @@ function githubMock() {
     if (state.forceRateLimit) {
       res.statusCode = 403;
       res.end(JSON.stringify({ message: "API rate limit exceeded" }));
+      return;
+    }
+    if (state.forceForbidden) {
+      res.statusCode = 403;
+      res.end(JSON.stringify({ message: "Resource not accessible" }));
       return;
     }
     if (/\/pulls\?/.test(req.url || "")) {
@@ -53,6 +73,7 @@ function githubMock() {
     hits,
     get forceRateLimit() { return state.forceRateLimit; },
     set forceRateLimit(v) { state.forceRateLimit = Boolean(v); },
+    set forceForbidden(v) { state.forceForbidden = Boolean(v); },
     start: () => new Promise(r => server.listen(0, "127.0.0.1", () => r(server))),
     stop: () => new Promise((resolve, reject) => server.close(e => e ? reject(e) : resolve())),
     url: () => `http://127.0.0.1:${server.address().port}`,
@@ -123,6 +144,15 @@ try {
   assert.equal(busyRes.status, 429, JSON.stringify(busyBody));
   assert.equal(busyBody.error, "busy");
   assert.ok(mock.hits.length > beforeBusy);
+
+  /* A 403 that is not a rate limit must not claim the service is busy. */
+  mock.forceForbidden = true;
+  const forbidden = await worker.fetch("/lookup?repo=example/forbidden", {
+    headers: { Origin: origin, "CF-Connecting-IP": "203.0.113.98" },
+  });
+  mock.forceForbidden = false;
+  assert.equal(forbidden.status, 403);
+  assert.equal((await forbidden.json()).error, "private");
 
   console.log("worker: ok (unstable_dev + local GitHub mock)");
 } finally {

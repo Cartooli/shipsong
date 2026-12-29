@@ -6,7 +6,7 @@ import { parseRepoSlug } from "../../core/parse-repo.js";
 import { corsHeaders, DEFAULT_PAGES_ORIGIN } from "../../core/cors.js";
 import {
   DEFAULT_DAILY_CAP, DEFAULT_VISITOR_LIMIT, MAX_GITHUB_CALLS_PER_LOOKUP,
-  MAX_LIST_PAGES, isWorkersDevHost,
+  MAX_LIST_PAGES, isWorkersDevHost, createRefusalMemory,
 } from "../../core/limits.js";
 import { LookupLimits } from "./limits-do.js";
 
@@ -62,6 +62,10 @@ async function putCache(slug, response, ctx, enabled) {
   }
 }
 
+/* Per isolate and best effort: a refusal stays true until its UTC hour or day ends,
+   so repeats can be answered without another Durable Object request. */
+const refusals = createRefusalMemory();
+
 function limitsStub(env) {
   return env.LIMITS.get(env.LIMITS.idFromName("shipsong-limits"));
 }
@@ -101,15 +105,22 @@ async function handleLookup(request, env, ctx) {
   const cached = await matchCache(slug, useCache);
   if (cached) return new Response(cached.body, cached);
 
-  const limits = limitsStub(env);
+  const token = env.GITHUB_READ_TOKEN;
+  if (!token) {
+    return json(errorBody("misconfigured", "The lookup service is not ready yet."), 503);
+  }
+
+  const ip = visitorIp(request);
   const cap = Number(env.DAILY_LOOKUP_CAP) || DEFAULT_DAILY_CAP;
-  const started = await limits.beginLookup({
-    ip: visitorIp(request),
+  const remembered = refusals.get(ip);
+  const started = remembered ? { ok: false, reason: remembered } : await limitsStub(env).beginLookup({
+    ip,
     githubBudget: MAX_GITHUB_CALLS_PER_LOOKUP,
     dailyCap: cap,
     visitorLimit: DEFAULT_VISITOR_LIMIT,
   });
   if (!started.ok) {
+    if (!remembered) refusals.remember(started.reason, ip);
     if (started.reason === "visitor_limit") {
       return json(errorBody(
         "visitor_limit",
@@ -120,11 +131,6 @@ async function handleLookup(request, env, ctx) {
       "busy",
       "The lookup service is busy today. Try again after midnight UTC.",
     ), 429);
-  }
-
-  const token = env.GITHUB_READ_TOKEN;
-  if (!token) {
-    return json(errorBody("misconfigured", "The lookup service is not ready yet."), 503);
   }
 
   let left = started.githubBudget;

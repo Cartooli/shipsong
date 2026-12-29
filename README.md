@@ -33,7 +33,9 @@ Only links that look exactly like `github.com/owner/repo` are accepted. Private 
 
 ### Caps and limits
 
-- **Daily cap:** each lookup reserves up to **4** GitHub API calls (2 pages for merged PRs, 2 for open) in **one** Durable Object request. Once reserved units reach **20,000** in a UTC day (`DAILY_LOOKUP_CAP`), further lookups get a “busy today” answer until midnight UTC. That is at most **5,000** lookups/day, or about **155,000** Workers requests and **155,000** Durable Object requests per 31-day month — well under the Workers Paid included **10M** Workers requests and **1M** Durable Object requests.
+- **Daily cap:** each lookup reserves up to **4** GitHub API calls (2 pages for merged PRs, 2 for open) in **one** Durable Object request. Once reserved units reach **20,000** in a UTC day (`DAILY_LOOKUP_CAP`), further lookups get a “busy today” answer until midnight UTC. That is at most **5,000** accepted lookups/day, or **155,000** per 31-day month, each using one Workers request and one Durable Object request (Workers Paid includes **10M** and **1M**).
+- **What the cap does not cover:** refused, invalid and health-check requests still count as Workers requests, and code in a Worker cannot stop them arriving. Repeat refusals are remembered in memory to skip the Durable Object, but each Worker instance has its own memory, so that is best effort. A flood could still pass the included amounts and add cost on Workers Paid. On Workers Free, requests fail at the daily limit instead of being billed.
+- **Page cap:** very active repos may show an incomplete picture, because only the first 2 pages (up to 200 pull requests) of each list are read.
 - **Per visitor:** at most **30** lookup-service requests per hour per IP (same Durable Object call).
 - Edge Cache API is used only when the Worker is not on `*.workers.dev`. On the default `workers.dev` host the platform cache often does nothing, so do not rely on it there; the browser still keeps each result for one hour.
 
@@ -47,7 +49,7 @@ npx wrangler deploy
 npx wrangler secret put GITHUB_READ_TOKEN
 ```
 
-Basic Workers logs stay on; tracing is off on purpose so this Worker never adds cost. Create the token as a **fine-grained** GitHub personal access token with **no repository access** and an expiry date. The service only reads public repos, so the token needs no scopes. After deploy, put the printed Worker URL into `core/render/view/lookup.js` (it starts empty on purpose).
+Basic Workers logs stay on; tracing is off on purpose to keep usage low. Create the token as a **fine-grained** GitHub personal access token with **no repository access** and an expiry date. The service only reads public repos, so the token needs no scopes. After deploy, put the printed Worker URL into `core/render/view/lookup.js` (it starts empty on purpose).
 
 ## Local sample
 

@@ -54,8 +54,10 @@ export function makeClient({
     if (res.status === 403 || res.status === 429) {
       if (failFast) {
         const body = await res.text().catch(() => "");
-        const err = new Error(`GitHub rate limit (${res.status}): ${body.slice(0, 200)}`);
-        err.code = "busy";
+        const limited = res.status === 429 || res.headers.get("x-ratelimit-remaining") === "0"
+          || res.headers.has("retry-after") || /rate limit/i.test(body);
+        const err = new Error(`GitHub ${limited ? "rate limit " : ""}${res.status}: ${body.slice(0, 200)}`);
+        if (limited) err.code = "busy";
         throw err;
       }
       if (attempt >= MAX_RETRIES) throw new Error(`GitHub rate limit after ${attempt} waits (${res.status})`);
