@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import {
   approvedOn, classifyOpen, cleanTitle, dayOf, dueDate, emptyFile, health, isShopTalk, kindOf, legalVerdict, lineFor,
-  mergeWindow, ownerItems, plainLine, plainText, rowFromSearch, settleOpen, validate, view, DAY, KINDS, KIND_META, TZ,
+  mergeWindow, ownerItems, plainLine, plainText, rowFromPull, rowFromSearch, settleOpen, validate, view, DAY, KINDS, KIND_META, TZ,
 } from "../core/shape.js";
 
 const NOW = Date.parse("2026-12-28T16:00:00Z");
@@ -81,6 +81,7 @@ assert.equal(TZ, "UTC");
 assert.equal(dayOf(Date.parse("2026-12-28T03:00:00Z")), "2026-12-28", "days are UTC days by default");
 const item = { number: 7, title: "Revert \"x\"", body: "", labels: [], user: { type: "User", login: "a" }, created_at: "2026-12-27T10:00:00Z", pull_request: { merged_at: "2026-12-27T11:00:00Z" } };
 assert.equal(rowFromSearch(item)[6], 1, "a taken-back change is marked");
+assert.equal(rowFromPull({ number: 8, title: "Revert \"y\"", body: "", labels: [], user: { type: "User", login: "a" }, created_at: "2026-12-27T10:00:00Z", merged_at: "2026-12-27T11:00:00Z" })[6], 1, "pulls-list rows mark taken-back changes too");
 
 /* ---- view: shapes are kinds, not apps ---- */
 {

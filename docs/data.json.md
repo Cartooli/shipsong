@@ -2,7 +2,7 @@
 
 Shipsong's picture page (`core/render/`) loads `./data.json` and draws it. Nothing on the page writes back.
 
-The sample in this repo is a **view payload**: the shape already prepared for the page (what `view()` in `core/shape.js` returns). Template setup that builds this file from GitHub will arrive in a later PR.
+The sample in this repo is a **view payload**: the shape already prepared for the page (what `view()` in `core/shape.js` returns). On GitHub Actions, `core/read-github.mjs` builds the same shape from the repo's pull requests and publishes it with the Shipsong workflow.
 
 ## Top level
 

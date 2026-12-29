@@ -253,6 +253,16 @@ export function rowFromSearch(item) {
   return [item.number, line, src, Math.round(Date.parse(item.created_at) / 1000), Math.round(merged / 1000), kindOf(item.title, labels, bot), isRevert(item.title) ? 1 : 0];
 }
 
+/* Same row from a pulls-list item (merged_at on the pull itself, not under pull_request). */
+export function rowFromPull(pr) {
+  const merged = Date.parse(pr.merged_at || "");
+  if (!merged) return null;
+  const bot = pr.user?.type === "Bot" || /\[bot\]$/i.test(pr.user?.login || "");
+  const labels = (pr.labels || []).map(l => l.name);
+  const [line, src] = lineFor(pr.title, pr.body);
+  return [pr.number, line, src, Math.round(Date.parse(pr.created_at) / 1000), Math.round(merged / 1000), kindOf(pr.title, labels, bot), isRevert(pr.title) ? 1 : 0];
+}
+
 export function mergeWindow(file, fresh, from, to, now) {
   const s = t => Math.round(t / 1000), inWin = r => r[4] >= s(from) && r[4] <= s(to);
   const before = file.rows.filter(inWin).length;
