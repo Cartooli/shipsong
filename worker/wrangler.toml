@@ -17,6 +17,3 @@ new_sqlite_classes = ["LookupLimits"]
 
 [observability]
 enabled = true
-
-[observability.traces]
-enabled = true

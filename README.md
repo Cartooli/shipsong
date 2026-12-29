@@ -47,7 +47,7 @@ npx wrangler deploy
 npx wrangler secret put GITHUB_READ_TOKEN
 ```
 
-Create the token as a **fine-grained** GitHub personal access token with **no repository access** and an expiry date. The service only reads public repos, so the token needs no scopes. Put the Worker URL into `core/render/view/lookup.js` if Wrangler prints a host that differs from the one checked in.
+Basic Workers logs stay on; tracing is off on purpose so this Worker never adds cost. Create the token as a **fine-grained** GitHub personal access token with **no repository access** and an expiry date. The service only reads public repos, so the token needs no scopes. Put the Worker URL into `core/render/view/lookup.js` if Wrangler prints a host that differs from the one checked in.
 
 ## Local sample
 
