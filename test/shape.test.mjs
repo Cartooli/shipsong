@@ -1,5 +1,6 @@
 /* node test/shape.test.mjs: Shipsong shaping. No network. */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   approvedOn, classifyOpen, cleanTitle, dayOf, dueDate, emptyFile, health, isShopTalk, kindOf, legalVerdict, lineFor,
   mergeWindow, ownerItems, plainLine, plainText, rowFromPull, rowFromSearch, settleOpen, validate, view, DAY, KINDS, KIND_META, TZ, WHY,
@@ -24,6 +25,12 @@ assert.deepEqual(WHY, {
 const whyJoined = Object.values(WHY).join(" ").toLowerCase();
 for (const banned of ["child", "children", "builder", "agent", "yes before", "goes live", "private key", "password"]) {
   assert.equal(whyJoined.includes(banned), false, `why text must not mention "${banned}"`);
+}
+
+/* ---- the page's own text stays generic too ---- */
+const pageCode = readFileSync(new URL("../core/render/view.js", import.meta.url), "utf8");
+for (const banned of [/\ba yes\b/i, /person's yes/i, /\ba person\b/i, /\bdecisions?\b/i, /\bdecide\b/i, /\bapprov/i, /\bcleared\b/i, /\bbuilders?\b/i, /\bchild(?:ren)?\b/i]) {
+  assert.equal(banned.test(pageCode), false, `page text must not match ${banned}`);
 }
 
 /* ---- words: from the change itself, or nothing ---- */

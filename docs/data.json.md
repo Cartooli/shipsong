@@ -22,7 +22,7 @@ The sample in this repo is a **view payload**: the shape already prepared for th
 | `months` | Up to three month keys (`YYYY-MM`) with day-by-day words. |
 | `rows` | Changes in those months. |
 | `year` | Compact day totals for the year strip. |
-| `open` | Open pull requests that may need a decision on GitHub. |
+| `open` | Open pull requests. |
 | `unread` | How many open changes had tests that could not be read. |
 
 ## `shapes[]`

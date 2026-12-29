@@ -25,9 +25,9 @@ export function sampleFile(now = Date.parse("2026-12-28T16:00:00Z")) {
   const fine = { clash: false, files: [], red: [], legal: null, said: null };
   const body = s => `In plain words: People can read how refunds work.\n\n## Needed from the owner\n${s}`;
   file.open = settleOpen([
-    classifyOpen({ num: 901, title: "Add a page about refunds", body: body("- [ ] Say yes to the wording"), opened: now - DAY, updated: now }, fine, now),
+    classifyOpen({ num: 901, title: "Add a page about refunds", body: body("- [ ] Check the wording"), opened: now - DAY, updated: now }, fine, now),
     classifyOpen({ num: 902, title: "chore: bump parts", body: body("None"), opened: now - 2 * DAY, updated: now, bot: true }, fine, now),
-    classifyOpen({ num: 903, title: "Add a contact form", body: body("- [ ] Set PUBLIC_SITE_KEY\n- [ ] Say yes"), opened: now - 3 * DAY, updated: now }, fine, now),
+    classifyOpen({ num: 903, title: "Add a contact form", body: body("- [ ] Set PUBLIC_SITE_KEY\n- [ ] Check the form"), opened: now - 3 * DAY, updated: now }, fine, now),
   ]);
   return file;
 }

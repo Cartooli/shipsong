@@ -678,7 +678,7 @@
       "line": "People can read how refunds work.",
       "src": "p",
       "ask": [
-        "Say yes to the wording"
+        "Check the wording"
       ],
       "todo": [],
       "note": ""
@@ -729,7 +729,7 @@
       "line": "People can read how refunds work.",
       "src": "p",
       "ask": [
-        "Say yes"
+        "Check the form"
       ],
       "todo": [
         "Set PUBLIC_SITE_KEY"
