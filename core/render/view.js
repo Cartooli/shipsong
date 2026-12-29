@@ -1,11 +1,10 @@
 /* Shipsong picture page. Draws the saved report from ./data.json and changes nothing anywhere.
-   Every word that came from a pull request goes through esc() before it reaches the page.
+   Untrusted data.json is scrubbed first (hex colours only; text escaped before markup).
    Each bouncing shape is one kind of change for this repo: new, fixed, nicer, or upkeep. */
-"use strict";
-(() => {
+import { esc, sanitizeView, safePaint, FALLBACK_COLOR, FALLBACK_INK } from "./safe.js";
+
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const calm = matchMedia("(prefers-reduced-motion:reduce)");
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const sum = a => a.reduce((x, y) => x + y, 0), fmt = n => n.toLocaleString("en-US"), pl = (n, w, ws) => `${fmt(n)} ${n === 1 ? w : ws || w + "s"}`;
 const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const KIND = { n: "New", f: "Fixed", b: "Nicer", u: "Upkeep" }, KI = { n: 0, f: 1, b: 2, u: 3 };
@@ -15,11 +14,20 @@ const monName = (m, o = { month: "long" }) => nice(m + "-01", o);
 
 function boot(title, say) {
   const g = $("#boot"); g.hidden = false;
-  g.innerHTML = `<h1>${title}</h1><p>${say}</p>`;
+  g.innerHTML = `<h1>${esc(title)}</h1><p>${esc(say)}</p>`;
 }
 const offline = () => boot("No connection", "The picture couldn't be reached. Check your connection and reload.");
 
 let D = null;
+function accept(raw) {
+  const j = sanitizeView(raw);
+  if (!j || !Array.isArray(j.shapes) || !Array.isArray(j.rows)) {
+    boot("Nothing yet", "There is no picture data yet.");
+    return false;
+  }
+  D = j; $("#boot").hidden = true; start();
+  return true;
+}
 async function load() {
   let j;
   try {
@@ -33,17 +41,13 @@ async function load() {
       if (!r.ok) return boot("Something broke", "The saved picture couldn't be read.");
     }
   } catch { return offline(); }
-  if (!j || !Array.isArray(j.shapes) || !Array.isArray(j.rows)) return boot("Nothing yet", "There is no picture data yet.");
-  D = j; $("#boot").hidden = true; start();
+  accept(j);
 }
 
 let started = false, api = null;
 function start() { if (api) api.stop(); api = app(); if (!started) { started = true; addEventListener("resize", () => api.resize()); addEventListener("keydown", e => api.key(e)); addEventListener("pointermove", e => api.look(e), { passive: true }); document.fonts?.ready.then(() => api.refit()); } }
 /* Used by /view after the paste form loads a picture. */
-globalThis.shipsongPaint = data => {
-  if (!data || !Array.isArray(data.shapes) || !Array.isArray(data.rows)) return boot("Nothing yet", "There is no picture data yet.");
-  D = data; $("#boot").hidden = true; start();
-};
+globalThis.shipsongPaint = data => { accept(data); };
 
 function app() {
 const SHAPES = D.shapes, N = SHAPES.length, NOW = D.today, CUR = D.months[0], PREV = D.months[1] || null;
@@ -88,12 +92,13 @@ const shape = i => { const [k, n, a] = S[i % S.length]; let p = ""; for (let j =
   else { const s = 2 * Math.PI / n, u = ((t + Math.PI / 2) % s + s) % s - s / 2, h = Math.cos(s / 2) / Math.cos(u); r = 52 * (.45 + .55 * h); }
   p += (j ? "L" : "M") + (r * Math.cos(t)).toFixed(1) + " " + (r * Math.sin(t)).toFixed(1); } return p + "Z"; };
 const PATH = S.map((_, i) => shape(i));
-const fill = a => SHAPES[a].color, INK = a => SHAPES[a].ink, WHAT = a => esc(SHAPES[a].what);
+const fill = a => safePaint(SHAPES[a].color, FALLBACK_COLOR), INK = a => safePaint(SHAPES[a].ink, FALLBACK_INK), WHAT = a => esc(SHAPES[a].what);
 const legend = () => SHAPES.map((s, a) => `<span><i class="dot" style="background:${fill(a)}"></i>${esc(s.name)}</span>`).join("");
 const crit = (a, o = {}) => { const nap = o.nap ?? sleeps(a), up = o.need ?? false, ink = INK(a);
   const rows = [SHAPES[a].name];
   const fs = Math.min(17, 112 / Math.max(...rows.map(r => r.length)));
-  return `<svg class="crit" viewBox="-60 -60 120 120" aria-hidden="true">${up ? `<g class="arm"><path d="M34 4Q58 -8 52 -40" fill="none" stroke="var(--line)" stroke-width="13" stroke-linecap="round"/><path d="M34 4Q58 -8 52 -40" fill="none" stroke="${o.f || fill(a)}" stroke-width="7" stroke-linecap="round"/><circle cx="52" cy="-44" r="9.5" fill="#fff" stroke="var(--line)" stroke-width="3"/></g>` : ""}<path class="body" d="${PATH[a]}" fill="${o.f || fill(a)}"/>${nap ? `<path d="M-24 -9q9 8 18 0M6 -9q9 8 18 0" fill="none" stroke="${o.f ? "#2B0716" : ink}" stroke-width="4" stroke-linecap="round"/><text class="zz" x="34" y="-34">z</text>` : `<g class="lid" style="animation-delay:-${(a * 1.37 % 5).toFixed(2)}s"><circle class="eye" cx="-14" cy="-12" r="12"/><circle class="eye" cx="14" cy="-12" r="12"/><g class="look"><circle class="pup" cx="-13" cy="-10" r="5.5"/><circle class="pup" cx="15" cy="-10" r="5.5"/></g></g>`}${backs[a] && o.band !== false ? '<g class="band" transform="rotate(-28 24 -34)"><rect x="8" y="-40" width="32" height="11" rx="5" fill="#FFE2C4" stroke="#2B0716" stroke-width="2.4"/><path d="M21 -37v5M27 -37v5" stroke="#2B0716" stroke-width="2"/></g>' : ""}${o.name ? rows.map((r, k) => `<text class="nm" y="${22 + k * fs * 1.05}" font-size="${fs.toFixed(1)}" fill="${ink}">${esc(r)}</text>`).join("") : ""}</svg>`; };
+  const paint = safePaint(o.f || fill(a)), strokeInk = o.f ? "#2b0716" : ink;
+  return `<svg class="crit" viewBox="-60 -60 120 120" aria-hidden="true">${up ? `<g class="arm"><path d="M34 4Q58 -8 52 -40" fill="none" stroke="var(--line)" stroke-width="13" stroke-linecap="round"/><path d="M34 4Q58 -8 52 -40" fill="none" stroke="${paint}" stroke-width="7" stroke-linecap="round"/><circle cx="52" cy="-44" r="9.5" fill="#fff" stroke="var(--line)" stroke-width="3"/></g>` : ""}<path class="body" d="${PATH[a]}" fill="${paint}"/>${nap ? `<path d="M-24 -9q9 8 18 0M6 -9q9 8 18 0" fill="none" stroke="${strokeInk}" stroke-width="4" stroke-linecap="round"/><text class="zz" x="34" y="-34">z</text>` : `<g class="lid" style="animation-delay:-${(a * 1.37 % 5).toFixed(2)}s"><circle class="eye" cx="-14" cy="-12" r="12"/><circle class="eye" cx="14" cy="-12" r="12"/><g class="look"><circle class="pup" cx="-13" cy="-10" r="5.5"/><circle class="pup" cx="15" cy="-10" r="5.5"/></g></g>`}${backs[a] && o.band !== false ? '<g class="band" transform="rotate(-28 24 -34)"><rect x="8" y="-40" width="32" height="11" rx="5" fill="#FFE2C4" stroke="#2B0716" stroke-width="2.4"/><path d="M21 -37v5M27 -37v5" stroke="#2B0716" stroke-width="2"/></g>' : ""}${o.name ? rows.map((r, k) => `<text class="nm" y="${22 + k * fs * 1.05}" font-size="${fs.toFixed(1)}" fill="${ink}">${esc(r)}</text>`).join("") : ""}</svg>`; };
 const mini = (a, s) => `<svg viewBox="-56 -56 112 112" style="--s:${s}px" aria-hidden="true"><path d="${PATH[a]}" fill="${fill(a)}"/></svg>`;
 
 const roll = (el, n) => { const t = fmt(n); if (el.dataset.f !== t.replace(/\d/g, "0")) { el.dataset.f = t.replace(/\d/g, "0"); el.innerHTML = `<span class="roll" aria-hidden="true">${[...t].map(c => /\d/.test(c) ? `<span><i>${[..."0123456789"].map(x => `<b>${x}</b>`).join("")}</i></span>` : `<span>${c}</span>`).join("")}</span>`; el.offsetWidth; }
@@ -109,7 +114,7 @@ function size() { W = stage.clientWidth; H = stage.clientHeight; const hd = $(".
   rs = Math.min(rs, Math.min(W * .22, room * .42) / Math.sqrt(Math.max(1, ...v))); }
 function build() { stage.innerHTML = ""; size();
   B = inPile.map((i, k) => { const R = target(Math.max(1, T[CUR][i].s)), e = document.createElement("button"); e.className = "c"; e.style.width = e.style.height = R * 2.2 + "px"; e.innerHTML = crit(i, { name: R > 34 });
-    e.setAttribute("aria-label", `${SHAPES[i].name}. ${pl(T[CUR][i].s, "change")} in ${monName(CUR)}${sleeps(i) ? ", quiet for a week" : ""}`);
+    e.setAttribute("aria-label", `${SHAPES[i].name.replace(/["<>]/g, "")}. ${pl(T[CUR][i].s, "change")} in ${monName(CUR)}${sleeps(i) ? ", quiet for a week" : ""}`);
     stage.append(e); const b = { i, e, R, r: R, tr: R, x: W > 900 ? W * .5 + Math.random() * (W * .5 - R) : R + Math.random() * Math.max(1, W - 2 * R), y: -R - k * 30, vx: W > 900 ? -W * .6 * Math.random() : (Math.random() - .5) * 80, vy: 0, a: 0, w: 0, q: 0, qv: 0, on: true };
     e.onclick = ev => { if (b.moved) { b.moved = 0; return; } openKind(i, ev); }; e.onpointerenter = e.onfocus = () => tag(b); e.onpointerleave = e.onblur = () => { if (!film) $("#tag").hidden = true; }; grab(b); return b; }); }
 function tag(b) { const t = $("#tag"); if (!b.on || b.r > 48 || drag || film) return; t.classList.remove("talk"); t.textContent = SHAPES[b.i].name; t.hidden = false; const w = t.offsetWidth / 2 + 8; t.style.left = Math.max(w, Math.min(W - w, b.x)) + "px"; t.style.top = b.y - b.r - 4 + "px"; }
@@ -198,7 +203,7 @@ const ul = l => l.length === 1 ? esc(l[0]) : `<ul>${l.map(x => `<li>${esc(x)}</l
 const blocks = o => [o.said && `Someone already said yes on ${nice(o.said)}. A builder has to finish it.`, o.clash && "It clashes with newer work. A builder has to sort that out.", o.red && `${pl(o.red, "check")} on it ${o.red === 1 ? "is" : "are"} failing.`, o.legal && "A legal review comes first.", (Array.isArray(o.first) ? o.first.length : o.first) && (Array.isArray(o.first) ? `Another change goes first: ${o.first.map(n => "#" + n).join(", ")}.` : "Another change goes first.")].filter(Boolean);
 function needsView() { const v = $("#needs"), l = YES.filter(o => o.st === tab), a = l.find(o => o.i === front) || l[0], cnt = s => YES.filter(o => o.st === s).length, k = l.indexOf(a);
   const other = (D.open || []).filter(o => o.k === "quiet"), mine = (D.open || []).filter(o => o.k === "mine").length, robots = (D.open || []).filter(o => o.k === "robot").length, parked = (D.open || []).filter(o => o.k === "parked").length;
-  const card = a && `<article class="ask" id="ask"><div class="top">${crit(0, { need: a.st !== "first", nap: a.st === "first" })}<div><b>${esc(D.repo)}</b><h2>${what(a)}</h2></div></div><div>${a.by ? `<span class="mark">Date: ${nice(a.by)}</span>` : ""}${a.undo === "hard" ? '<span class="mark">Hard to undo</span>' : ""}</div><dl>${blocks(a).length ? `<div><dt>First</dt><dd>${blocks(a).join(" ")}</dd></div>` : ""}<div><dt>Why a person</dt><dd>${(a.why || []).slice(0, 3).map(w => D.why[w]).join(" ")}</dd></div>${a.note ? `<div><dt>After it</dt><dd>${esc(a.note)}</dd></div>` : ""}${a.todo?.length ? `<div><dt>You set up</dt><dd>${ul(a.todo)}</dd></div>` : ""}${a.ask?.length ? `<div><dt>They ask</dt><dd>${ul(a.ask)}</dd></div>` : ""}<div><dt>Undo</dt><dd>${esc(a.undoText || "")} <small>(Our guess, from what it touches.)</small></dd></div><div><dt>Waiting</dt><dd>Since ${nice(a.since)}${daysSince(a.since) ? `, ${pl(daysSince(a.since), "day")}` : ", new today"}.</dd></div></dl><div class="acts">${ghLink(a.n, "Decide on GitHub", 'class="btn go"')}${l.length > 1 ? `<button class="btn" data-front="${l[(k + 1) % l.length].i}">Next one</button>` : ""}</div></article>`;
+  const card = a && `<article class="ask" id="ask"><div class="top">${crit(0, { need: a.st !== "first", nap: a.st === "first" })}<div><b>${esc(D.repo)}</b><h2>${what(a)}</h2></div></div><div>${a.by ? `<span class="mark">Date: ${nice(a.by)}</span>` : ""}${a.undo === "hard" ? '<span class="mark">Hard to undo</span>' : ""}</div><dl>${blocks(a).length ? `<div><dt>First</dt><dd>${blocks(a).join(" ")}</dd></div>` : ""}<div><dt>Why a person</dt><dd>${(a.why || []).slice(0, 3).map(w => esc(D.why[w] || "")).join(" ")}</dd></div>${a.note ? `<div><dt>After it</dt><dd>${esc(a.note)}</dd></div>` : ""}${a.todo?.length ? `<div><dt>You set up</dt><dd>${ul(a.todo)}</dd></div>` : ""}${a.ask?.length ? `<div><dt>They ask</dt><dd>${ul(a.ask)}</dd></div>` : ""}<div><dt>Undo</dt><dd>${esc(a.undoText || "")} <small>(Our guess, from what it touches.)</small></dd></div><div><dt>Waiting</dt><dd>Since ${nice(a.since)}${daysSince(a.since) ? `, ${pl(daysSince(a.since), "day")}` : ", new today"}.</dd></div></dl><div class="acts">${ghLink(a.n, "Decide on GitHub", 'class="btn go"')}${l.length > 1 ? `<button class="btn" data-front="${l[(k + 1) % l.length].i}">Next one</button>` : ""}</div></article>`;
   v.innerHTML = `<div class="bar"><h1>${ready.length ? `${ready.length} ready for a yes` : onYou.length ? `${onYou.length} need a person` : "All clear"}</h1><p>${YES.length ? "Open changes that ask for a person's yes. You decide on GitHub." : "Nothing is waiting on a yes."}</p></div><div class="chips" role="group" aria-label="Which list">${Object.entries(TAB).map(([s, [n]]) => `<button class="btn" data-tab="${s}" aria-pressed="${s === tab}">${n} (${cnt(s)})</button>`).join("")}</div><div class="split"><div>${card || `<article class="ask"><div class="top">${crit(0, { need: false, nap: true })}<h2>Nothing here.</h2></div></article>`}</div><div class="pane"><h2>In line</h2><p>${TAB[tab][1]}</p>${l.map(x => `<button class="row" data-front="${x.i}" ${x === a ? 'aria-current="true"' : ""}>${crit(0, { need: false, nap: x.st === "first", band: false })}<span><b>#${x.n}</b><small>${what(x)}</small></span><em style="font-size:16px">${daysSince(x.since) ? daysSince(x.since) + "d" : "today"}</em></button>`).join("") || "<p>Empty.</p>"}</div></div>
   <p class="note">${pl((D.open || []).length, "change")} ${(D.open || []).length === 1 ? "is" : "are"} open in all. Besides the ${YES.length} above: ${robots} routine parts updates, ${mine} that builders can finish alone, ${parked} marked not to ship, and ${other.length} that don't say.</p>`; }
 $("#needs").onclick = e => { const t = e.target.closest("button"); if (!t) return; if (t.dataset.tab) { tab = t.dataset.tab; front = null; needsView(); $(`[data-tab=${tab}]`).focus({ preventScroll: true }); return; } if (t.dataset.front) { front = +t.dataset.front; needsView(); $("#needs").scrollTo({ top: 0 }); $("#ask .btn")?.focus({ preventScroll: true }); } };
@@ -253,4 +258,3 @@ return {
 };
 }
 load();
-})();
