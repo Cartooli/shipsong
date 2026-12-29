@@ -1,0 +1,741 @@
+{
+  "v": 1,
+  "today": "2026-12-28",
+  "repo": "example/sprout",
+  "timezone": "UTC",
+  "built": 1798462800000,
+  "openAt": 1798473600000,
+  "from": "2026-08-30",
+  "health": {
+    "ok": true,
+    "state": "fresh",
+    "hours": 3
+  },
+  "trouble": null,
+  "why": {
+    "delete": "It removes something for good.",
+    "data": "It changes how records are stored.",
+    "money": "It touches money, or a promise about money.",
+    "kids": "It touches children's information, or words children read.",
+    "signin": "It changes who can get in, or how they sign in.",
+    "legal": "It changes our legal wording.",
+    "public": "It speaks in public for us.",
+    "secret": "It needs a private key or password that only you hold.",
+    "rules": "It changes the rules our builders work under.",
+    "plan": "It's a written plan. Nothing goes live from it.",
+    "asked": "The builder asked for your yes before it goes live."
+  },
+  "shapes": [
+    {
+      "id": "n",
+      "name": "New",
+      "what": "New things",
+      "color": "#2BDEC4",
+      "ink": "#2B0716"
+    },
+    {
+      "id": "f",
+      "name": "Fixed",
+      "what": "Fixes",
+      "color": "#FF5A3C",
+      "ink": "#FFFFFF"
+    },
+    {
+      "id": "b",
+      "name": "Nicer",
+      "what": "Made nicer",
+      "color": "#3069F6",
+      "ink": "#FFFFFF"
+    },
+    {
+      "id": "u",
+      "name": "Upkeep",
+      "what": "Upkeep",
+      "color": "#C68B39",
+      "ink": "#2B0716"
+    }
+  ],
+  "months": [
+    "2026-12",
+    "2026-11",
+    "2026-10"
+  ],
+  "rows": [
+    [
+      0,
+      "2026-12-28",
+      "n",
+      5000,
+      0,
+      1,
+      "People can save a page for later",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-28",
+      "n",
+      5000,
+      0,
+      28,
+      "Two people can share one list",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-27",
+      "n",
+      5000,
+      1,
+      12,
+      "Two people can share one list",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-27",
+      "b",
+      5000,
+      0,
+      39,
+      "Clearer wording on the welcome screen",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-26",
+      "b",
+      5000,
+      0,
+      23,
+      "Clearer wording on the welcome screen",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-25",
+      "b",
+      5000,
+      0,
+      7,
+      "Clearer wording on the welcome screen",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-25",
+      "f",
+      5000,
+      0,
+      34,
+      "Stop the page jumping when a photo loads",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-24",
+      "f",
+      5000,
+      0,
+      18,
+      "Stop the page jumping when a photo loads",
+      "p"
+    ],
+    [
+      3,
+      "2026-12-24",
+      "u",
+      5000,
+      0,
+      45,
+      "Update borrowed parts",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-23",
+      "f",
+      5000,
+      0,
+      2,
+      "Stop the page jumping when a photo loads",
+      "p"
+    ],
+    [
+      3,
+      "2026-12-23",
+      "u",
+      5000,
+      0,
+      29,
+      "Update borrowed parts",
+      "p"
+    ],
+    [
+      3,
+      "2026-12-22",
+      "u",
+      5000,
+      0,
+      13,
+      "Update borrowed parts",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-22",
+      "n",
+      5000,
+      0,
+      40,
+      "Add a quiet night mode",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-21",
+      "n",
+      5000,
+      0,
+      24,
+      "Add a quiet night mode",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-20",
+      "n",
+      5000,
+      0,
+      8,
+      "Add a quiet night mode",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-20",
+      "b",
+      5000,
+      0,
+      35,
+      "Bigger buttons on phones",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-19",
+      "b",
+      5000,
+      0,
+      19,
+      "Bigger buttons on phones",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-19",
+      "f",
+      5000,
+      0,
+      46,
+      "Fix the broken save button on tablets",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-18",
+      "b",
+      5000,
+      0,
+      3,
+      "Bigger buttons on phones",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-18",
+      "f",
+      5000,
+      0,
+      30,
+      "Fix the broken save button on tablets",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-17",
+      "f",
+      5000,
+      0,
+      14,
+      "Fix the broken save button on tablets",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-17",
+      "n",
+      5000,
+      0,
+      41,
+      "People can save a page for later",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-16",
+      "n",
+      5000,
+      0,
+      25,
+      "People can save a page for later",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-15",
+      "n",
+      5000,
+      0,
+      9,
+      "People can save a page for later",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-15",
+      "n",
+      5000,
+      0,
+      36,
+      "Two people can share one list",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-14",
+      "n",
+      5000,
+      0,
+      20,
+      "Two people can share one list",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-14",
+      "b",
+      5000,
+      0,
+      47,
+      "Clearer wording on the welcome screen",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-13",
+      "n",
+      5000,
+      0,
+      4,
+      "Two people can share one list",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-13",
+      "b",
+      5000,
+      0,
+      31,
+      "Clearer wording on the welcome screen",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-12",
+      "b",
+      5000,
+      0,
+      15,
+      "Clearer wording on the welcome screen",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-12",
+      "f",
+      5000,
+      0,
+      42,
+      "Stop the page jumping when a photo loads",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-11",
+      "f",
+      5000,
+      0,
+      26,
+      "Stop the page jumping when a photo loads",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-10",
+      "f",
+      5000,
+      0,
+      10,
+      "Stop the page jumping when a photo loads",
+      "p"
+    ],
+    [
+      3,
+      "2026-12-10",
+      "u",
+      5000,
+      0,
+      37,
+      "Update borrowed parts",
+      "p"
+    ],
+    [
+      3,
+      "2026-12-09",
+      "u",
+      5000,
+      0,
+      21,
+      "Update borrowed parts",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-09",
+      "n",
+      5000,
+      0,
+      48,
+      "Add a quiet night mode",
+      "p"
+    ],
+    [
+      3,
+      "2026-12-08",
+      "u",
+      5000,
+      0,
+      5,
+      "Update borrowed parts",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-08",
+      "n",
+      5000,
+      0,
+      32,
+      "Add a quiet night mode",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-07",
+      "n",
+      5000,
+      0,
+      16,
+      "Add a quiet night mode",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-07",
+      "b",
+      5000,
+      0,
+      43,
+      "Bigger buttons on phones",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-06",
+      "b",
+      5000,
+      0,
+      27,
+      "Bigger buttons on phones",
+      "p"
+    ],
+    [
+      2,
+      "2026-12-05",
+      "b",
+      5000,
+      0,
+      11,
+      "Bigger buttons on phones",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-05",
+      "f",
+      5000,
+      0,
+      38,
+      "Fix the broken save button on tablets",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-04",
+      "f",
+      5000,
+      0,
+      22,
+      "Fix the broken save button on tablets",
+      "p"
+    ],
+    [
+      1,
+      "2026-12-03",
+      "f",
+      5000,
+      0,
+      6,
+      "Fix the broken save button on tablets",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-03",
+      "n",
+      5000,
+      0,
+      33,
+      "People can save a page for later",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-02",
+      "n",
+      5000,
+      0,
+      17,
+      "People can save a page for later",
+      "p"
+    ],
+    [
+      0,
+      "2026-12-02",
+      "n",
+      5000,
+      0,
+      44,
+      "Two people can share one list",
+      "p"
+    ]
+  ],
+  "year": {
+    "2026-12": {
+      "2": [
+        2,
+        0
+      ],
+      "3": [
+        2,
+        1
+      ],
+      "4": [
+        1,
+        1
+      ],
+      "5": [
+        2,
+        2
+      ],
+      "6": [
+        1,
+        2
+      ],
+      "7": [
+        2,
+        0
+      ],
+      "8": [
+        2,
+        3
+      ],
+      "9": [
+        2,
+        3
+      ],
+      "10": [
+        2,
+        1
+      ],
+      "11": [
+        1,
+        1
+      ],
+      "12": [
+        2,
+        2
+      ],
+      "13": [
+        2,
+        0
+      ],
+      "14": [
+        2,
+        0
+      ],
+      "15": [
+        2,
+        0
+      ],
+      "16": [
+        1,
+        0
+      ],
+      "17": [
+        2,
+        1
+      ],
+      "18": [
+        2,
+        2
+      ],
+      "19": [
+        2,
+        2
+      ],
+      "20": [
+        2,
+        0
+      ],
+      "21": [
+        1,
+        0
+      ],
+      "22": [
+        2,
+        3
+      ],
+      "23": [
+        2,
+        1
+      ],
+      "24": [
+        2,
+        1
+      ],
+      "25": [
+        2,
+        2
+      ],
+      "26": [
+        1,
+        2
+      ],
+      "27": [
+        2,
+        0
+      ],
+      "28": [
+        2,
+        0
+      ]
+    }
+  },
+  "open": [
+    {
+      "k": "yes",
+      "since": "2026-12-27",
+      "why": [
+        "money"
+      ],
+      "undo": "part",
+      "undoText": "You can put the old version back, but people may have acted on the new one.",
+      "by": null,
+      "st": "ready",
+      "clash": false,
+      "red": 0,
+      "legal": false,
+      "said": null,
+      "first": [],
+      "twin": null,
+      "tests": true,
+      "miss": [],
+      "draft": false,
+      "n": 901,
+      "line": "People can read how refunds work.",
+      "src": "p",
+      "ask": [
+        "Say yes to the wording"
+      ],
+      "todo": [],
+      "note": ""
+    },
+    {
+      "k": "robot",
+      "since": "2026-12-26",
+      "why": [],
+      "undo": "easy",
+      "undoText": "Easy to undo. One step puts the old version back.",
+      "by": null,
+      "clash": false,
+      "red": 0,
+      "legal": false,
+      "said": null,
+      "first": [],
+      "twin": null,
+      "tests": true,
+      "miss": [],
+      "draft": false,
+      "n": 902,
+      "line": "People can read how refunds work.",
+      "src": "p",
+      "ask": [],
+      "todo": [],
+      "note": ""
+    },
+    {
+      "k": "yes",
+      "since": "2026-12-25",
+      "why": [
+        "secret"
+      ],
+      "undo": "easy",
+      "undoText": "Easy to undo. One step puts the old version back.",
+      "by": null,
+      "st": "todo",
+      "clash": false,
+      "red": 0,
+      "legal": false,
+      "said": null,
+      "first": [],
+      "twin": 901,
+      "tests": true,
+      "miss": [],
+      "draft": false,
+      "n": 903,
+      "line": "People can read how refunds work.",
+      "src": "p",
+      "ask": [
+        "Say yes"
+      ],
+      "todo": [
+        "Set PUBLIC_SITE_KEY"
+      ],
+      "note": ""
+    }
+  ],
+  "unread": 0
+}
