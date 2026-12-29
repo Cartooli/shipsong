@@ -17,8 +17,9 @@ function showForm(message) {
         placeholder="github.com/owner/repo" aria-describedby="viewHint">
       <button class="btn go" type="submit">Draw it</button>
     </form>
-    <p id="viewHint" class="hint">${message || "Only links that look exactly like github.com/owner/repo."}</p>
+    <p id="viewHint" class="hint"></p>
   `;
+  $("#viewHint").textContent = message || "Only links that look exactly like github.com/owner/repo.";
   const form = $("#viewForm");
   const input = $("#repoUrl");
   form.onsubmit = async e => {
@@ -39,7 +40,8 @@ function showForm(message) {
 async function fetchPicture(parsed) {
   const boot = $("#boot");
   boot.hidden = false;
-  boot.innerHTML = `<h1>Shipsong</h1><p>Getting the shapes out for ${parsed.slug}.</p>`;
+  boot.innerHTML = `<h1>Shipsong</h1><p></p>`;
+  boot.querySelector("p").textContent = `Getting the shapes out for ${parsed.slug}.`;
 
   const result = await loadRepoPicture({
     owner: parsed.owner,
