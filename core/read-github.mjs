@@ -1,9 +1,6 @@
 /* Read one GitHub repo's pull requests and write the Shipsong picture file (data.json).
    Uses the repo's own pulls list (not search), GITHUB_TOKEN, and core/shape.js.
    No network when callers pass their own fetch. */
-import { mkdirSync, writeFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { pathToFileURL } from "node:url";
 import {
   classifyOpen, DAY, emptyFile, rowFromPull, settleOpen, view,
 } from "./shape.js";
@@ -218,24 +215,4 @@ export async function buildReport(opts = {}) {
   return view(file, { now });
 }
 
-export async function writeReport(outPath, opts = {}) {
-  const report = await buildReport(opts);
-  const dest = resolve(outPath);
-  mkdirSync(dirname(dest), { recursive: true });
-  writeFileSync(dest, JSON.stringify(report, null, 2) + "\n");
-  return report;
-}
 
-const isMain = process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
-if (isMain) {
-  const out = process.argv[2] || "site/data.json";
-  const report = await writeReport(out, {
-    token: process.env.GITHUB_TOKEN,
-    repo: repoSlug(),
-  });
-  const when = new Date(report.built).toLocaleString("en-US", {
-    weekday: "long", year: "numeric", month: "long", day: "numeric",
-    hour: "numeric", minute: "2-digit", timeZone: report.timezone || "UTC",
-  });
-  console.log(`shipsong: wrote ${out} for ${report.repo} (${report.rows.length} changes, ${report.open.length} open). Updated ${when}.`);
-}

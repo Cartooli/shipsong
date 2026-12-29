@@ -2,3 +2,5 @@ node_modules/
 shots/
 *.png
 .DS_Store
+worker/.wrangler/
+worker/node_modules/

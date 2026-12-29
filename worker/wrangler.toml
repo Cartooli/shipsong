@@ -1,0 +1,22 @@
+name = "shipsong-lookup"
+main = "src/index.js"
+compatibility_date = "2026-12-29"
+workers_dev = true
+
+[vars]
+DAILY_LOOKUP_CAP = "100000"
+PAGES_ORIGIN = "https://cartooli.github.io"
+
+[[durable_objects.bindings]]
+name = "LIMITS"
+class_name = "LookupLimits"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["LookupLimits"]
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true

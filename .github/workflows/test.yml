@@ -22,6 +22,7 @@ jobs:
           node-version: 22
       - run: node test/shape.test.mjs
       - run: node test/read-github.test.mjs
+      - run: node test/viewer.test.mjs
       - run: node test/leak.test.mjs
       - run: npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1.63.0
       - run: node test/page.check.mjs shots
