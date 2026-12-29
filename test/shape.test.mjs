@@ -2,12 +2,31 @@
 import assert from "node:assert/strict";
 import {
   approvedOn, classifyOpen, cleanTitle, dayOf, dueDate, emptyFile, health, isShopTalk, kindOf, legalVerdict, lineFor,
-  mergeWindow, ownerItems, plainLine, plainText, rowFromPull, rowFromSearch, settleOpen, validate, view, DAY, KINDS, KIND_META, TZ,
+  mergeWindow, ownerItems, plainLine, plainText, rowFromPull, rowFromSearch, settleOpen, validate, view, DAY, KINDS, KIND_META, TZ, WHY,
 } from "../core/shape.js";
 
 const NOW = Date.parse("2026-12-28T16:00:00Z");
 
-/* ---- words: the builder's own, or nothing ---- */
+/* ---- public why labels stay short and generic ---- */
+assert.deepEqual(WHY, {
+  delete: "It removes something.",
+  data: "It changes stored data.",
+  money: "It touches payments.",
+  kids: "It touches personal data.",
+  signin: "It changes access.",
+  legal: "It changes policy text.",
+  public: "It changes public content.",
+  secret: "It needs a credential.",
+  rules: "It changes project settings.",
+  plan: "Docs or plans only.",
+  asked: "It needs a review.",
+});
+const whyJoined = Object.values(WHY).join(" ").toLowerCase();
+for (const banned of ["child", "children", "builder", "agent", "yes before", "goes live", "private key", "password"]) {
+  assert.equal(whyJoined.includes(banned), false, `why text must not mention "${banned}"`);
+}
+
+/* ---- words: from the change itself, or nothing ---- */
 assert.equal(plainLine("## After\nx\n\n**In plain words:** teachers can print *one* page.\n"), "Teachers can print one page.");
 assert.equal(plainLine("in plain words, this is a note"), "", "only the line with a colon counts");
 assert.equal(plainLine("<!-- In plain words: a hint in the template -->"), "", "the template's own hint is not a line");

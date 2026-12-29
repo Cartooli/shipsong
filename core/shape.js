@@ -132,17 +132,17 @@ export const approvedOn = comments => {
 };
 
 export const WHY = {
-  delete: "It removes something for good.",
-  data: "It changes how records are stored.",
-  money: "It touches money, or a promise about money.",
-  kids: "It touches children's information, or words children read.",
-  signin: "It changes who can get in, or how they sign in.",
-  legal: "It changes our legal wording.",
-  public: "It speaks in public for us.",
-  secret: "It needs a private key or password that only you hold.",
-  rules: "It changes the rules our builders work under.",
-  plan: "It's a written plan. Nothing goes live from it.",
-  asked: "The builder asked for your yes before it goes live.",
+  delete: "It removes something.",
+  data: "It changes stored data.",
+  money: "It touches payments.",
+  kids: "It touches personal data.",
+  signin: "It changes access.",
+  legal: "It changes policy text.",
+  public: "It changes public content.",
+  secret: "It needs a credential.",
+  rules: "It changes project settings.",
+  plan: "Docs or plans only.",
+  asked: "It needs a review.",
 };
 const WHY_WORDS = [
   ["delete", /\bdelet(?:e|es|ing) (?:data|records|rows|accounts)|deletes data\b/i],

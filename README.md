@@ -2,7 +2,7 @@
 
 A cheerful, bouncing picture of what a single GitHub repo shipped.
 
-Four friendly shapes — **New**, **Fixed**, **Nicer**, and **Upkeep** — drop into a pile and grow with each change. Tap a shape to read the builders' own plain words. Watch the month play back day by day, or flip through Days and Open.
+Four friendly shapes — **New**, **Fixed**, **Nicer**, and **Upkeep** — drop into a pile and grow with each change. Tap a shape to read the plain words from each change. Watch the month play back day by day, or flip through Days and Open.
 
 Use this repository as a template to get your own Shipsong page, hosted for free on GitHub Pages.
 
