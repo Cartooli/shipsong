@@ -122,7 +122,15 @@ const DAYS = perDay(CUR), PEAK = DAYS.length ? DAYS.indexOf(Math.max(...DAYS)) +
 const STORY = (() => { const out = {}, used = new Set(); let gap = 0; for (let d = 1; d <= last(CUR); d++) { gap++; if (gap < 3 || Object.keys(out).length >= 6) continue;
   const c = D.rows.filter(r => r[1] === `${CUR}-${String(d).padStart(2, "0")}` && r[2] === "n" && (r[7] === "p" || r[7] === "t") && r[6].length >= 24 && r[6].length <= 84 && !used.has(r[0])).sort((x, y) => (y[7] === "p") - (x[7] === "p") || T[CUR][y[0]].s - T[CUR][x[0]].s || x[6].length - y[6].length)[0];
   if (c) { out[d] = c; used.add(c[0]); gap = 0; } } return out; })();
-const rest = () => { roll($("#num"), T[CUR].s); const d = PREV ? T[CUR].s - T[PREV].s : 0; $("#say").textContent = `changes people would notice, shipped in ${NM} so far for ${esc(D.repo)}.` + (!PREV ? "" : d > 0 ? ` That is already ${fmt(d)} more than in all of ${monName(PREV)}.` : ` All of ${monName(PREV)} had ${fmt(T[PREV].s)}.`); };
+const rest = () => {
+  roll($("#num"), T[CUR].s);
+  if (!D.rows.length) {
+    $("#say").textContent = `Nothing shipped yet for ${esc(D.repo)}. Merged changes from the last 90 days will show up here.`;
+    return;
+  }
+  const d = PREV ? T[CUR].s - T[PREV].s : 0;
+  $("#say").textContent = `changes people would notice, shipped in ${NM} so far for ${esc(D.repo)}.` + (!PREV ? "" : d > 0 ? ` That is already ${fmt(d)} more than in all of ${monName(PREV)}.` : ` All of ${monName(PREV)} had ${fmt(T[PREV].s)}.`);
+};
 function stopFilm(end) { if (!film) return; film.all.forEach(clearTimeout); film = null; $("#tag").hidden = true; $("#tag").classList.remove("talk"); $("#play").textContent = `Watch ${NM}`; for (const b of B) { b.on = true; b.tr = b.R; b.e.style.zIndex = ""; b.e.classList.remove("noarm"); b.e.innerHTML = crit(b.i, { name: b.R > 34 }); b.look = null; } rest(); wake(); end?.(); }
 function play(end) { if (film) { stopFilm(); return; } $("#play").textContent = "Skip to the end"; const story = STORY, cum = {}; let d = 0, tot = 0; for (const b of B) { b.on = false; b.r = 0; b.e.innerHTML = crit(b.i, { name: b.R > 34, nap: false }); } draw(); roll($("#num"), 0); film = { all: [] }; const later = (f, ms) => film.all.push(setTimeout(() => film && f(), ms));
   const drop = (b, c) => { cum[b.i] = (cum[b.i] || 0) + c; if (!b.on) { b.on = true; b.r = 8; b.x = W > 900 ? W * .5 + (Math.random() - .5) * W * .5 : 30 + Math.random() * (W - 60); b.y = -20; b.vy = 200; b.vx = 0; } b.tr = target(Math.max(1, cum[b.i])); if (b.y > 0) b.vy -= 140 + Math.min(520, c * 42); wake(); };
@@ -209,10 +217,17 @@ $("#showBtn").onclick = startShow; $("#play").onclick = () => play(); $("#shake"
 $("#key").innerHTML = legend();
 $("#help").innerHTML = `<h2>How to read the pile</h2><ul>${SHAPES.map((s, i) => `<li>${crit(i, { need: false, nap: false, band: false })}<span><b>${esc(s.name)}</b> — ${esc(s.what)}. Size is how many of this kind shipped this month.</span></li>`).join("")}</ul><p>Closed eyes mean nothing of that kind for a week. A bandage means something was taken back this month.</p><p>The counts come from GitHub. The words are the builders' own. New, fixed, nicer and upkeep are sorted by a rule that reads the title, so some are in the wrong group.</p><p>This page can't change anything. It only draws the picture in <code>data.json</code>.</p><form method="dialog"><button class="btn go">Got it</button></form>`;
 $("#what").onclick = () => $("#help").showModal();
-const when = new Date(D.built).toLocaleString("en-US", { weekday: "long", hour: "numeric", minute: "2-digit" }), H0 = D.health || { ok: true };
+/* Full date and time; staleness is judged here from built, not from a baked health flag. */
+const STALE_MS = 30 * 3600e3; /* keep in step with STALE_HOURS in core/shape.js */
+const when = new Date(D.built).toLocaleString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit" });
 $("#fresh").textContent = `Updated ${when}. Picture of ${D.repo}.`;
-$("#warn").hidden = H0.ok && !D.unread; $("#warn").textContent = [H0.ok ? "" : `${H0.state === "failed" ? "The last update didn't work" : "The update is late"}. What you see may be old.`,
-  D.unread ? `Tests not checked on ${pl(D.unread, "open change")}.` : ""].filter(Boolean).join(" ");
+const failed = !!(D.trouble || D.health?.state === "failed");
+const late = !failed && !!D.built && (Date.now() - D.built) > STALE_MS;
+$("#warn").hidden = !failed && !late && !D.unread;
+$("#warn").textContent = [
+  failed ? "The last update didn't work. What you see may be old." : late ? "The update is late. What you see may be old." : "",
+  D.unread ? `Tests not checked on ${pl(D.unread, "open change")}.` : "",
+].filter(Boolean).join(" ");
 $("#play").textContent = `Watch ${NM}`;
 
 let rz; rest(); menu(); build(); const h = location.hash.slice(1); go(["days", "needs"].includes(h) ? h : "pile", 1);

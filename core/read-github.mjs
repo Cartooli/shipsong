@@ -86,20 +86,46 @@ export function makeClient({ token, fetchImpl = globalThis.fetch, now = Date.now
   return { get, paginate };
 }
 
-/* Cheap check summary for one open pull: failing check names when GitHub shares them. */
+/* Cheap check summary for one open pull.
+   Tests count as checked only when every check run and commit status finished successfully.
+   No checks, pending, cancelled, or failed → not checked. Failing names go in red. */
 export async function checkDetail(client, owner, repo, sha) {
   const blank = { clash: false, files: [], red: [], tests: false, miss: [], legal: null, said: null };
   if (!sha) return blank;
+  const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits/${encodeURIComponent(sha)}`;
+  let runs = null, statuses = null;
   try {
-    const { data } = await client.get(
-      `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits/${encodeURIComponent(sha)}/check-runs?per_page=100`,
-    );
-    const runs = data.check_runs || [];
-    const red = [...new Set(runs.filter(r => r.conclusion === "failure" || r.conclusion === "timed_out").map(r => r.name).filter(Boolean))];
-    return { ...blank, red, tests: true, miss: [] };
-  } catch {
-    return blank;
+    const { data } = await client.get(`${base}/check-runs?per_page=100`);
+    runs = data.check_runs || [];
+  } catch { /* leave null — unread if statuses also missing */ }
+  try {
+    const { data } = await client.get(`${base}/status`);
+    statuses = data.statuses || [];
+  } catch { /* leave null */ }
+  if (runs == null && statuses == null) return blank;
+
+  const list = runs || [], stats = statuses || [];
+  if (!list.length && !stats.length) return blank;
+
+  const red = [];
+  let ok = true;
+  for (const r of list) {
+    if (r.status !== "completed" || r.conclusion !== "success") {
+      ok = false;
+      if (r.conclusion === "failure" || r.conclusion === "timed_out") {
+        if (r.name) red.push(r.name);
+      }
+    }
   }
+  for (const s of stats) {
+    if (s.state !== "success") {
+      ok = false;
+      if (s.state === "failure" || s.state === "error") {
+        if (s.context) red.push(s.context);
+      }
+    }
+  }
+  return { ...blank, red: [...new Set(red)], tests: ok, miss: ok ? [] : [...blank.miss] };
 }
 
 export async function listMergedPulls(client, owner, repo, sinceMs) {
@@ -170,7 +196,8 @@ export async function buildFile({
   file.from = since;
   file.rows = rows;
   file.open = settleOpen(open);
-  file.trouble = rows.length ? null : { why: "No merged changes in the last 90 days yet." };
+  /* An empty window is a normal new-repo picture, not a failed update. */
+  file.trouble = null;
   return file;
 }
 
@@ -196,7 +223,8 @@ if (isMain) {
     repo: repoSlug(),
   });
   const when = new Date(report.built).toLocaleString("en-US", {
-    weekday: "long", hour: "numeric", minute: "2-digit", timeZone: report.timezone || "UTC",
+    weekday: "long", year: "numeric", month: "long", day: "numeric",
+    hour: "numeric", minute: "2-digit", timeZone: report.timezone || "UTC",
   });
   console.log(`shipsong: wrote ${out} for ${report.repo} (${report.rows.length} changes, ${report.open.length} open). Updated ${when}.`);
 }

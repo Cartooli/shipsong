@@ -105,6 +105,13 @@ function fakeFetch(routes) {
   return { fetchImpl, calls };
 }
 
+const emptyStatus = json({ state: "pending", statuses: [], total_count: 0 });
+const okStatus = json({
+  state: "success",
+  total_count: 1,
+  statuses: [{ context: "ci/old", state: "success" }],
+});
+
 /* ---- rowFromPull ---- */
 {
   const row = rowFromPull(mergedPr);
@@ -138,9 +145,8 @@ function fakeFetch(routes) {
 
 /* ---- merged window drops old pulls; open + checks feed shape ---- */
 {
-  const closedPages = [[mergedPr, oldMerged]];
   const { fetchImpl, calls } = fakeFetch([
-    [/pulls\?state=closed/, json(closedPages[0])],
+    [/pulls\?state=closed/, json([mergedPr, oldMerged])],
     [/pulls\?state=open/, json([openPr, openBot])],
     [/commits\/def456\/check-runs/, json({
       total_count: 2,
@@ -149,7 +155,9 @@ function fakeFetch(routes) {
         { name: "lint", conclusion: "failure", status: "completed" },
       ],
     })],
+    [/commits\/def456\/status/, emptyStatus],
     [/commits\/botsha\/check-runs/, json({ total_count: 0, check_runs: [] })],
+    [/commits\/botsha\/status/, emptyStatus],
   ]);
 
   const file = await buildFile({
@@ -167,47 +175,104 @@ function fakeFetch(routes) {
   const yes = file.open.find(o => o.n === 15);
   assert.equal(yes.k, "yes");
   assert.deepEqual(yes.red, ["lint"]);
-  assert.equal(yes.tests, true);
+  assert.equal(yes.tests, false, "a failing check means tests are not checked");
   assert.equal(yes.st, "first", "a failing check blocks ready");
   assert.ok(!calls.some(c => /\/search\//.test(c.url)), "must use pulls list, not search");
   assert.ok(file.built === NOW);
 }
 
-/* ---- missing checks mark tests unread; empty merges set trouble ---- */
+/* ---- 1: checks only count when every run and status finished successfully ---- */
+{
+  const cases = [
+    {
+      name: "all success",
+      runs: [{ name: "test", status: "completed", conclusion: "success" }],
+      statuses: [{ context: "ci/old", state: "success" }],
+      tests: true, red: [],
+    },
+    {
+      name: "no checks",
+      runs: [], statuses: [],
+      tests: false, red: [],
+    },
+    {
+      name: "pending run",
+      runs: [{ name: "test", status: "in_progress", conclusion: null }],
+      statuses: [],
+      tests: false, red: [],
+    },
+    {
+      name: "cancelled run",
+      runs: [{ name: "test", status: "completed", conclusion: "cancelled" }],
+      statuses: [],
+      tests: false, red: [],
+    },
+    {
+      name: "failed run",
+      runs: [{ name: "unit", status: "completed", conclusion: "failure" }],
+      statuses: [],
+      tests: false, red: ["unit"],
+    },
+    {
+      name: "failed old status",
+      runs: [{ name: "test", status: "completed", conclusion: "success" }],
+      statuses: [{ context: "ci/old", state: "failure" }],
+      tests: false, red: ["ci/old"],
+    },
+    {
+      name: "statuses only success",
+      runs: [],
+      statuses: [{ context: "ci/old", state: "success" }],
+      tests: true, red: [],
+    },
+  ];
+  for (const c of cases) {
+    const { fetchImpl } = fakeFetch([
+      [/check-runs/, json({ total_count: c.runs.length, check_runs: c.runs })],
+      [/\/status$/, json({ state: "pending", statuses: c.statuses, total_count: c.statuses.length })],
+    ]);
+    const client = makeClient({ token: "t", fetchImpl, now: () => NOW });
+    const d = await checkDetail(client, OWNER, REPO, "sha");
+    assert.equal(d.tests, c.tests, c.name);
+    assert.deepEqual(d.red, c.red, c.name);
+  }
+}
+
+/* ---- 2: empty merges are a friendly picture, not a failed update ---- */
 {
   const { fetchImpl } = fakeFetch([
     [/pulls\?state=closed/, json([])],
-    [/pulls\?state=open/, json([{ ...openPr, number: 20 }])],
-    [/check-runs/, async () => ({
-      ok: false,
-      status: 404,
-      headers: { get: () => null },
-      json: async () => ({}),
-      text: async () => "missing",
-    })],
+    [/pulls\?state=open/, json([])],
   ]);
   const file = await buildFile({ token: "t", repo: FULL, fetchImpl, now: NOW });
   assert.equal(file.rows.length, 0);
-  assert.ok(file.trouble?.why);
+  assert.equal(file.trouble, null);
+  const report = await buildReport({ token: "t", repo: FULL, fetchImpl, now: NOW, withChecks: false });
+  assert.equal(report.health.state, "fresh");
+  assert.equal(report.trouble, null);
+  assert.equal(report.rows.length, 0);
+}
+
+/* ---- missing checks mark tests unread ---- */
+{
+  const { fetchImpl } = fakeFetch([
+    [/pulls\?state=closed/, json([mergedPr])],
+    [/pulls\?state=open/, json([{ ...openPr, number: 20 }])],
+    [/check-runs/, async () => ({
+      ok: false, status: 404, headers: { get: () => null },
+      json: async () => ({}), text: async () => "missing",
+    })],
+    [/\/status$/, async () => ({
+      ok: false, status: 404, headers: { get: () => null },
+      json: async () => ({}), text: async () => "missing",
+    })],
+  ]);
+  const file = await buildFile({ token: "t", repo: FULL, fetchImpl, now: NOW });
   assert.equal(file.open[0].tests, false);
   assert.equal(file.open[0].st, "unread");
 }
 
-/* ---- checkDetail helper ---- */
-{
-  const { fetchImpl } = fakeFetch([
-    [/check-runs/, json({
-      total_count: 1,
-      check_runs: [{ name: "unit", conclusion: "timed_out", status: "completed" }],
-    })],
-  ]);
-  const client = makeClient({ token: "t", fetchImpl, now: () => NOW });
-  const d = await checkDetail(client, OWNER, REPO, "sha");
-  assert.deepEqual(d.red, ["unit"]);
-  assert.equal(d.tests, true);
-}
-
-/* ---- view payload + writeReport; friendly built time for the page ---- */
+/* ---- view payload + writeReport ---- */
 {
   const { fetchImpl } = fakeFetch([
     [/pulls\?state=closed/, json([mergedPr])],
