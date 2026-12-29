@@ -18,6 +18,7 @@ function serve(data) {
       "/": ["index.html", "text/html"],
       "/index.html": ["index.html", "text/html"],
       "/view.js": ["view.js", "text/javascript"],
+      "/safe.js": ["safe.js", "text/javascript"],
       "/data.json": [null, "application/json"],
     };
     const f = map[u.pathname];
