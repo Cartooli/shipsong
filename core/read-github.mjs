@@ -86,29 +86,37 @@ export function makeClient({ token, fetchImpl = globalThis.fetch, now = Date.now
   return { get, paginate };
 }
 
-/* Cheap check summary for one open pull.
-   Tests count as checked only when every check run and commit status finished successfully.
-   No checks, pending, cancelled, or failed → not checked. Failing names go in red. */
+/* Every item of a paged { total_count, [key]: [...] } answer, or null when any of it could not be read. */
+async function readAll(client, path, key) {
+  const out = [];
+  let url = path, total = 0;
+  try {
+    while (url) {
+      const { data, link } = await client.get(url);
+      if (!Array.isArray(data[key])) return null;
+      out.push(...data[key]);
+      total = data.total_count ?? 0;
+      url = link.next || null;
+    }
+  } catch { return null; }
+  return out.length >= total ? out : null;
+}
+
+/* Check summary for one open pull.
+   Tests count as checked only when both lists were read in full and everything in them finished successfully.
+   No checks, pending, cancelled, failed, or a list GitHub didn't share → not checked. Failing names go in red. */
 export async function checkDetail(client, owner, repo, sha) {
   const blank = { clash: false, files: [], red: [], tests: false, miss: [], legal: null, said: null };
   if (!sha) return blank;
   const base = `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/commits/${encodeURIComponent(sha)}`;
-  let runs = null, statuses = null;
-  try {
-    const { data } = await client.get(`${base}/check-runs?per_page=100`);
-    runs = data.check_runs || [];
-  } catch { /* leave null — unread if statuses also missing */ }
-  try {
-    const { data } = await client.get(`${base}/status`);
-    statuses = data.statuses || [];
-  } catch { /* leave null */ }
-  if (runs == null && statuses == null) return blank;
+  const runs = await readAll(client, `${base}/check-runs?per_page=${PER_PAGE}`, "check_runs");
+  const statuses = await readAll(client, `${base}/status?per_page=${PER_PAGE}`, "statuses");
 
   const list = runs || [], stats = statuses || [];
   if (!list.length && !stats.length) return blank;
 
   const red = [];
-  let ok = true;
+  let ok = runs !== null && statuses !== null;
   for (const r of list) {
     if (r.status !== "completed" || r.conclusion !== "success") {
       ok = false;
@@ -125,7 +133,7 @@ export async function checkDetail(client, owner, repo, sha) {
       }
     }
   }
-  return { ...blank, red: [...new Set(red)], tests: ok, miss: ok ? [] : [...blank.miss] };
+  return { ...blank, red: [...new Set(red)], tests: ok };
 }
 
 export async function listMergedPulls(client, owner, repo, sinceMs) {

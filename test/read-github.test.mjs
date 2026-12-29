@@ -106,12 +106,6 @@ function fakeFetch(routes) {
 }
 
 const emptyStatus = json({ state: "pending", statuses: [], total_count: 0 });
-const okStatus = json({
-  state: "success",
-  total_count: 1,
-  statuses: [{ context: "ci/old", state: "success" }],
-});
-
 /* ---- rowFromPull ---- */
 {
   const row = rowFromPull(mergedPr);
@@ -229,13 +223,31 @@ const okStatus = json({
   for (const c of cases) {
     const { fetchImpl } = fakeFetch([
       [/check-runs/, json({ total_count: c.runs.length, check_runs: c.runs })],
-      [/\/status$/, json({ state: "pending", statuses: c.statuses, total_count: c.statuses.length })],
+      [/\/status\?/, json({ state: "pending", statuses: c.statuses, total_count: c.statuses.length })],
     ]);
     const client = makeClient({ token: "t", fetchImpl, now: () => NOW });
     const d = await checkDetail(client, OWNER, REPO, "sha");
     assert.equal(d.tests, c.tests, c.name);
     assert.deepEqual(d.red, c.red, c.name);
   }
+}
+
+/* ---- 1b: a list that was only partly read never counts as checked ---- */
+{
+  const good = { name: "test", status: "completed", conclusion: "success" }, bad = { name: "late", status: "completed", conclusion: "failure" };
+  const old = { context: "ci/old", state: "success" };
+  const down = { ok: false, status: 500, headers: { get: () => null }, json: async () => ({}), text: async () => "down" };
+  const none = { total_count: 0, statuses: [] };
+  const read = async (...routes) => checkDetail(makeClient({ token: "t", fetchImpl: fakeFetch(routes).fetchImpl, now: () => NOW }), OWNER, REPO, "sha");
+  const next = '<https://api.github.com/x/check-runs?page=2>; rel="next"';
+  const runs = (list, total, link) => json({ total_count: total, check_runs: list }, link);
+
+  assert.equal((await read([/check-runs/, down], [/\/status\?/, json({ total_count: 1, statuses: [old] })])).tests, false, "check runs unreadable");
+  assert.equal((await read([/check-runs/, runs([good], 1)], [/\/status\?/, down])).tests, false, "statuses unreadable");
+  assert.equal((await read([/check-runs/, runs([good], 101)], [/\/status\?/, json(none)])).tests, false, "fewer runs than GitHub counted");
+  const second = await read([/page=2$/, runs([bad], 2)], [/check-runs/, runs([good], 2, next)], [/\/status\?/, json(none)]);
+  assert.deepEqual([second.tests, second.red], [false, ["late"]], "a failure on page two is seen");
+  assert.equal((await read([/page=2$/, runs([good], 2)], [/check-runs/, runs([good], 2, next)], [/\/status\?/, json(none)])).tests, true, "all pages passed");
 }
 
 /* ---- 2: empty merges are a friendly picture, not a failed update ---- */
@@ -262,7 +274,7 @@ const okStatus = json({
       ok: false, status: 404, headers: { get: () => null },
       json: async () => ({}), text: async () => "missing",
     })],
-    [/\/status$/, async () => ({
+    [/\/status\?/, async () => ({
       ok: false, status: 404, headers: { get: () => null },
       json: async () => ({}), text: async () => "missing",
     })],
