@@ -103,8 +103,10 @@ async function readAll(client, path, key) {
 }
 
 /* Check summary for one open pull.
-   Tests count as checked only when both lists were read in full and everything in them finished successfully.
-   No checks, pending, cancelled, failed, or a list GitHub didn't share → not checked. Failing names go in red. */
+   Tests count as checked only when both lists were read in full, nothing in them is unfinished or went wrong,
+   and at least one run or status succeeded. Skipped and neutral runs are fine, but prove nothing by themselves.
+   Failing names go in red. */
+const FINE = new Set(["success", "skipped", "neutral"]);
 export async function checkDetail(client, owner, repo, sha) {
   const blank = { clash: false, files: [], red: [], tests: false, miss: [], legal: null, said: null };
   if (!sha) return blank;
@@ -116,9 +118,10 @@ export async function checkDetail(client, owner, repo, sha) {
   if (!list.length && !stats.length) return blank;
 
   const red = [];
-  let ok = runs !== null && statuses !== null;
+  const passed = list.some(r => r.status === "completed" && r.conclusion === "success") || stats.some(s => s.state === "success");
+  let ok = runs !== null && statuses !== null && passed;
   for (const r of list) {
-    if (r.status !== "completed" || r.conclusion !== "success") {
+    if (r.status !== "completed" || !FINE.has(r.conclusion)) {
       ok = false;
       if (r.conclusion === "failure" || r.conclusion === "timed_out") {
         if (r.name) red.push(r.name);

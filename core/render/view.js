@@ -178,7 +178,7 @@ function openKind(i, ev, day, M = CUR) { const L = last(M); if (view !== "kind")
 
 /* ---- open changes ---- */
 let front = null, tab = ["ready", "unread", "todo", "first"].find(s => YES.some(o => o.st === s)) || "ready";
-const TAB = { ready: ["Ready", "Nothing is in the way. A yes is the last step."], unread: ["Tests not checked", "GitHub didn't share the test results for these, so none of them is called ready."], todo: ["Set up first", "Each one needs a setting or an account before a yes helps."], first: ["Not yet", "Something else has to happen before these need a yes."] };
+const TAB = { ready: ["Ready", "Nothing is in the way. A yes is the last step."], unread: ["Tests not checked", "The tests on these haven't all finished and passed, or GitHub didn't share the results, so none of them is called ready."], todo: ["Set up first", "Each one needs a setting or an account before a yes helps."], first: ["Not yet", "Something else has to happen before these need a yes."] };
 const HID = { delete: "Remove something", data: "Change how records are kept", money: "Change something about money", kids: "Change something children see", signin: "Change how people sign in", legal: "Change our legal wording", public: "Say something in public", secret: "Switch on something that needs a private key", rules: "Change our own rules", plan: "Agree a written plan", asked: "Ship a change" };
 const what = o => o.line ? esc(o.line) : HID[o.why?.[0]] || "Ship a change";
 const ul = l => l.length === 1 ? esc(l[0]) : `<ul>${l.map(x => `<li>${esc(x)}</li>`).join("")}</ul>`;

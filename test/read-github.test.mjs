@@ -175,7 +175,7 @@ const emptyStatus = json({ state: "pending", statuses: [], total_count: 0 });
   assert.ok(file.built === NOW);
 }
 
-/* ---- 1: checks only count when every run and status finished successfully ---- */
+/* ---- 1: checks only count when nothing is unfinished or wrong, and something succeeded ---- */
 {
   const cases = [
     {
@@ -229,6 +229,39 @@ const emptyStatus = json({ state: "pending", statuses: [], total_count: 0 });
     const d = await checkDetail(client, OWNER, REPO, "sha");
     assert.equal(d.tests, c.tests, c.name);
     assert.deepEqual(d.red, c.red, c.name);
+  }
+}
+
+/* ---- 1a: skipped and neutral are fine next to a success, never on their own ---- */
+{
+  const run = (conclusion, status = "completed") => ({ name: `job ${conclusion || status}`, status, conclusion });
+  const old = state => ({ context: "ci/old", state });
+  const P = run("success"), K = run("skipped"), N = run("neutral");
+  for (const [name, runs, statuses, st] of [
+    ["success and skipped", [P, K], [], "ready"],
+    ["success and neutral", [P, N], [], "ready"],
+    ["skipped run, old status succeeded", [K], [old("success")], "ready"],
+    ["all skipped", [K, K], [], "unread"],
+    ["all neutral", [N], [], "unread"],
+    ["skipped and neutral only", [K, N], [], "unread"],
+    ["queued", [P, K, run(null, "queued")], [], "unread"],
+    ["in progress", [P, K, run(null, "in_progress")], [], "unread"],
+    ["pending old status", [P, K], [old("pending")], "unread"],
+    ["cancelled", [P, K, run("cancelled")], [], "unread"],
+    ["action required", [P, K, run("action_required")], [], "unread"],
+    ["a result we don't know", [P, K, run("something_new")], [], "unread"],
+    ["failed", [P, K, run("failure")], [], "first"],
+    ["timed out", [P, K, run("timed_out")], [], "first"],
+    ["old status error", [P, K], [old("error")], "first"],
+  ]) {
+    const { fetchImpl } = fakeFetch([
+      [/pulls\?state=closed/, json([])],
+      [/pulls\?state=open/, json([openPr])],
+      [/check-runs/, json({ total_count: runs.length, check_runs: runs })],
+      [/\/status\?/, json({ total_count: statuses.length, statuses })],
+    ]);
+    const [o] = (await buildReport({ token: "t", repo: FULL, fetchImpl, now: NOW })).open;
+    assert.deepEqual([o.st, o.tests], [st, st === "ready"], name);
   }
 }
 
