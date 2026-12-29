@@ -54,6 +54,13 @@ export async function fetchPublishedData(owner, repo, fetchImpl = globalThis.fet
 }
 
 export async function fetchLookupData(lookupBase, slug, fetchImpl = globalThis.fetch) {
+  if (!String(lookupBase || "").trim()) {
+    return {
+      ok: false,
+      error: "offline",
+      message: "The lookup service isn't set up yet for this site.",
+    };
+  }
   const url = lookupUrlFor(lookupBase, slug);
   let res;
   try {

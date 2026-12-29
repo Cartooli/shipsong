@@ -1,7 +1,10 @@
 /* Offline tests for the public viewer: URL shape, caps, visitor limit, cache, CORS, fallback order. */
 import assert from "node:assert/strict";
 import { parseGithubRepoUrl, parseRepoSlug } from "../core/parse-repo.js";
-import { claimDaily, claimVisitor, DEFAULT_DAILY_CAP, DEFAULT_VISITOR_LIMIT } from "../core/limits.js";
+import {
+  claimDaily, claimVisitor, beginLookupState, DEFAULT_DAILY_CAP, DEFAULT_VISITOR_LIMIT,
+  MAX_GITHUB_CALLS_PER_LOOKUP, isWorkersDevHost,
+} from "../core/limits.js";
 import { corsHeaders, isAllowedOrigin, DEFAULT_PAGES_ORIGIN } from "../core/cors.js";
 import {
   loadRepoPicture, pagesDataUrl, lookupUrlFor, readBrowserCache, writeBrowserCache,
@@ -39,8 +42,9 @@ assert.deepEqual(parseRepoSlug("owner/repo"), {
 assert.equal(parseRepoSlug("github.com/owner/repo").ok, false, "slug parser rejects host");
 assert.equal(parseRepoSlug("owner/repo/extra").ok, false);
 
-/* ---- Daily cap boundary: 100_000 allowed, 100_001 refused ---- */
+/* ---- Daily cap boundary: last unit allowed, next refused ---- */
 {
+  assert.equal(DEFAULT_DAILY_CAP, 20_000);
   const atCapMinus1 = claimDaily(DEFAULT_DAILY_CAP - 1, 1, DEFAULT_DAILY_CAP);
   assert.equal(atCapMinus1.ok, true);
   assert.equal(atCapMinus1.count, DEFAULT_DAILY_CAP);
@@ -50,12 +54,24 @@ assert.equal(parseRepoSlug("owner/repo/extra").ok, false);
   assert.equal(atCap.reason, "busy");
   assert.equal(atCap.count, DEFAULT_DAILY_CAP);
 
-  const twoWouldPass = claimDaily(DEFAULT_DAILY_CAP - 2, 2, DEFAULT_DAILY_CAP);
-  assert.equal(twoWouldPass.ok, true);
-  assert.equal(twoWouldPass.count, DEFAULT_DAILY_CAP);
+  const reserved = beginLookupState({
+    visitorCount: 0,
+    dailyCount: DEFAULT_DAILY_CAP - MAX_GITHUB_CALLS_PER_LOOKUP,
+    githubBudget: MAX_GITHUB_CALLS_PER_LOOKUP,
+  });
+  assert.equal(reserved.ok, true);
+  assert.equal(reserved.dailyCount, DEFAULT_DAILY_CAP);
 
-  const twoWouldFail = claimDaily(DEFAULT_DAILY_CAP - 1, 2, DEFAULT_DAILY_CAP);
-  assert.equal(twoWouldFail.ok, false);
+  const over = beginLookupState({
+    visitorCount: 0,
+    dailyCount: DEFAULT_DAILY_CAP - MAX_GITHUB_CALLS_PER_LOOKUP + 1,
+    githubBudget: MAX_GITHUB_CALLS_PER_LOOKUP,
+  });
+  assert.equal(over.ok, false);
+  assert.equal(over.reason, "busy");
+
+  assert.equal(isWorkersDevHost("shipsong-lookup.example.workers.dev"), true);
+  assert.equal(isWorkersDevHost("lookup.example.com"), false);
 }
 
 /* ---- Per-IP visitor limit ---- */
