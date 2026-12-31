@@ -12,10 +12,10 @@ mkdir "%CLIME_WORK%" 2>nul || goto unavailable
 set "CLIME_RESULT=20"
 set "CLIME_INPUT=%CLIME_WORK%\download.bin"
 set "CLIME_OUTPUT=%CLIME_WORK%\clime.exe"
-"%CLIME_CURL%" -q --fail --silent --proto "=https" --max-time 90 --output "%CLIME_INPUT%" "https://clime-two.vercel.app/dl/clime/0.2.0/clime-windows-amd64.exe"
+"%CLIME_CURL%" -q --fail --silent --proto "=https" --max-time 90 --output "%CLIME_INPUT%" "https://clime-two.vercel.app/dl/clime/0.2.1/clime-windows-amd64.exe"
 if not "%ERRORLEVEL%"=="0" goto network
 rem Only write an executable from the exact buffer whose hash matched.
-"%CLIME_PS%" -NoLogo -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; try { $bytes=[IO.File]::ReadAllBytes($env:CLIME_INPUT); $hash=[Security.Cryptography.SHA256]::Create(); try { $hex=[BitConverter]::ToString($hash.ComputeHash($bytes)).Replace('-','').ToLowerInvariant() } finally { $hash.Dispose() }; if ($hex -cne '19de2f2b55763a5b6c889ed0a6cafba40751929883a6925dd9989196ec699506') { exit 21 }; [IO.File]::WriteAllBytes($env:CLIME_OUTPUT,$bytes); exit 0 } catch { exit 22 }"
+"%CLIME_PS%" -NoLogo -NoProfile -NonInteractive -Command "$ErrorActionPreference='Stop'; try { $bytes=[IO.File]::ReadAllBytes($env:CLIME_INPUT); $hash=[Security.Cryptography.SHA256]::Create(); try { $hex=[BitConverter]::ToString($hash.ComputeHash($bytes)).Replace('-','').ToLowerInvariant() } finally { $hash.Dispose() }; if ($hex -cne '412a701dbd31d8e1101e9577457bbe2dec5d2eb915c1456fa0a395d18e3909ac') { exit 21 }; [IO.File]::WriteAllBytes($env:CLIME_OUTPUT,$bytes); exit 0 } catch { exit 22 }"
 if "%ERRORLEVEL%"=="21" goto mismatch
 if not "%ERRORLEVEL%"=="0" goto verification
 if not exist "%CLIME_OUTPUT%" goto verification

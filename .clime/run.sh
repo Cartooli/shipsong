@@ -5,10 +5,10 @@ fail() {
   exit 20
 }
 case "$(uname -s)/$(uname -m)" in
-  Linux/x86_64) target=linux-amd64; expected=f4839369acfe69ccfc06b71627bb49028691d17ce4e3926a623af584e6a1e782 ;;
-  Linux/aarch64|Linux/arm64) target=linux-arm64; expected=8df94f3401bccd86b420dca9509e2feea1179b04a816affd307e54f346d09662 ;;
-  Darwin/x86_64) target=darwin-amd64; expected=eb4214eaef273540480df8bd957776d136720e175d8298e179d6eeafe2fe4a29 ;;
-  Darwin/arm64) target=darwin-arm64; expected=bf42f66b2f2364ffdf8dcfa7fc380f13fe523e497b889f8a2c7cb46cc6ad1996 ;;
+  Linux/x86_64) target=linux-amd64; expected=4e511612b8b17a335ddbe0b977692aeb409680dd6de90636585a96caa635a412 ;;
+  Linux/aarch64|Linux/arm64) target=linux-arm64; expected=b1be8155ef0e1f864e4bb8f3ee0e6541a086b313d4a87878e912134127de8fe0 ;;
+  Darwin/x86_64) target=darwin-amd64; expected=c376da28da9c54734d07df8acdac75dc74bb7ac1c858e9c15c832b00e9ef26f8 ;;
+  Darwin/arm64) target=darwin-arm64; expected=b583cdb27d11d4ec0ba2dd8dc4fb99b7a66a85b9cdfb40a60ea26c7048d1c00b ;;
   *) fail "Clime has no runner for this computer." "Follow .clime/GUIDE.md instead." ;;
 esac
 CDPATH=''
@@ -17,7 +17,7 @@ work=$(mktemp -d) || fail "No temporary folder is available." "Check your free s
 trap 'rm -rf -- "$work"' EXIT
 trap 'exit 130' HUP INT TERM
 file="$work/clime"
-curl -q --proto '=https' --fail --silent --max-time 90 --output "$file" "https://clime-two.vercel.app/dl/clime/0.2.0/clime-$target" ||
+curl -q --proto '=https' --fail --silent --max-time 90 --output "$file" "https://clime-two.vercel.app/dl/clime/0.2.1/clime-$target" ||
   fail "Clime could not download the runner." "Check your connection and try this command again."
 if command -v sha256sum >/dev/null 2>&1; then
   result=$(sha256sum < "$file") || result=''
