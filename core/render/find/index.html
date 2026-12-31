@@ -20,6 +20,7 @@ form{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 8px}
 input[type=text]{flex:1 1 260px;min-height:48px;padding:8px 16px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Figtree,system-ui,sans-serif}
 button{min-height:48px;padding:8px 22px;border-radius:99px;border:2px solid var(--line);background:var(--ink);color:var(--bg);font:800 16px Figtree,system-ui,sans-serif;cursor:pointer}
 button:disabled{opacity:.6;cursor:default}
+button.plain{min-height:32px;padding:2px 12px;background:none;color:var(--ink);font-size:14px}
 .opt{flex-basis:100%;display:flex;gap:8px;align-items:center;min-height:32px;font-weight:600}
 .opt input{width:20px;height:20px;accent-color:var(--ink)}
 .small{font-size:14px;opacity:.85}
@@ -41,10 +42,10 @@ h2.group{margin-top:24px}
   <button id="go" type="submit">Check</button>
   <label class="opt"><input id="other" type="checkbox"> Also count GPL, AGPL, MPL and other open source licenses</label>
 </form>
-<p class="small">A few plain words work best. MIT, Apache 2.0 and BSD count unless you tick the box.</p>
+<p class="small">Say what it does, or name a product ("like Trello"). A few plain words work best. MIT, Apache 2.0 and BSD count unless you tick the box.</p>
 <p id="status" role="status" aria-live="polite"></p>
 <div id="out"></div>
-<p class="small">This matches your words (and close ones) against each repo's name, description and topics. It can't understand meaning, so read a match before you rely on it, and try other words before you trust a "no".</p>
+<p class="small">This reads common kinds of software, product names and typos, then matches them against each repo's name, description and topics. It uses fixed word lists, not an AI model, so a kind of software it doesn't know is matched word for word. Read a match before you rely on it, and try other words before you trust a "no".</p>
 </main>
 <script type="module" src="./find.js"></script>
 </body></html>

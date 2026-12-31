@@ -21,6 +21,21 @@ const day = d => {
   return Number.isNaN(t.getTime()) ? "unknown" : t.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 };
 
+/* What the idea was taken to mean, so a wrong reading is visible before the verdict is trusted. */
+function reading(parsed) {
+  const meant = parsed.concepts.filter(c => c.intent).map(c => `${c.word} (${c.variants.slice(0, 3).join(", ")})`);
+  const plain = parsed.concepts.filter(c => !c.intent).map(c => c.word);
+  const extra = parsed.like.length && !parsed.nameOnly ? `, compared with ${parsed.like.join(", ")}` : "";
+  return `Looked for: ${[...meant, ...plain].join("; ")}${extra}.${parsed.dropped ? " Extra words were left out." : ""}`;
+}
+
+function spelling(parsed, idea) {
+  if (!parsed.corrected.length) return null;
+  const said = parsed.corrected.map(([from, to]) => `"${from}" as "${to}"`).join(", ");
+  return el("p", { className: "small" }, `Read ${said}. `,
+    el("button", { type: "button", className: "plain", textContent: "Use my spelling", onclick: () => check(idea, true) }));
+}
+
 function card({ repo, s }) {
   const lic = repo.license?.spdx_id;
   return el("article", { className: "repo" },
@@ -32,6 +47,7 @@ function card({ repo, s }) {
       el("span", { textContent: `Last push ${day(repo.pushed_at)}` }),
       repo.archived ? el("span", { textContent: "Archived" }) : null,
       el("a", { href: `../view/?repo=${encodeURIComponent(repo.full_name)}`, textContent: "See what it shipped" })),
+    s.why.length ? el("p", { className: "small", textContent: `Why it's here: ${s.why.join("; ")}` }) : null,
     s.missing.length ? el("p", { className: "small", textContent: `Doesn't mention: ${s.missing.join(", ")}` }) : null);
 }
 
@@ -58,27 +74,31 @@ function headline(verdict, j, search) {
     return ["Couldn't finish checking", `${search.ran.length} of ${search.ran.length + search.failed.length} searches ran. ${why} This is not a "no".`];
   }
   if (verdict === "close") return ["Partly", `Nothing matches all of it, but ${count(j.close.length, "repo comes", "repos come")} close. ${outside}`];
+  if (j.unlicensed.some(x => x.fit === "full")) return ["It exists, but check the license", `Nothing under the licenses counted here does all of it. ${outside} ${partial}`];
   return ["No close match found", `None of the ${count(search.ran.length, "search", "searches")} turned up a counted repo that does this. ${outside}`];
 }
 
 function render() {
   if (!last) return;
-  const { parsed, search } = last;
+  const { parsed, search, idea } = last;
   const j = judge(search.repos, parsed, { includeOther: $("#other").checked });
   const verdict = verdictFor(j, search);
   const [title, text] = headline(verdict, j, search);
-  const words = parsed.concepts.map(c => c.word).join(", ");
-  const extra = parsed.like.length && !parsed.nameOnly ? `, compared with ${parsed.like.join(", ")}` : "";
   const out = $("#out");
   out.replaceChildren(
     el("section", { className: "verdict" },
       el("h2", { textContent: title }),
       el("p", { textContent: text.trim() }),
-      el("p", { className: "small", textContent: `Words checked: ${words}${extra}.${parsed.dropped ? " Extra words were left out." : ""}` }),
-      parsed.like.length ? el("p", { className: "small", textContent: "Many projects don't name the product they replace. Also try what it does, such as \"appointment booking\"." }) : null),
+      el("p", { className: "small", textContent: reading(parsed) }),
+      spelling(parsed, idea),
+      parsed.like.length && !parsed.concepts.some(c => c.intent)
+        ? el("p", { className: "small", textContent: "Many projects don't name the product they replace. Also try what it does, such as \"appointment booking\"." }) : null),
     ...group("Matches", j.matches, 8),
     ...group("Close, not the whole thing", j.close, 5),
     ...group("Not counted: license", j.unlicensed, 4),
+    j.otherSense.length ? el("details", {},
+      el("summary", { textContent: `Probably a different thing (${j.otherSense.length})` }),
+      ...j.otherSense.slice(0, 8).map(card)) : null,
     el("details", { open: verdict === "no" },
       el("summary", { textContent: "What was searched" }),
       el("p", { className: "small", textContent: `Public repos with 1,000+ stars, forks left out. ${j.lists ? `${count(j.lists, "list or tutorial", "lists and tutorials")} skipped.` : ""}` }),
@@ -93,9 +113,9 @@ function cached(key) {
   } catch { return null; }
 }
 
-async function check(idea) {
+async function check(idea, exact = false) {
   if (busy) return;
-  const parsed = parseIdea(idea);
+  const parsed = parseIdea(idea, { fix: !exact });
   const queries = buildQueries(parsed);
   const status = $("#status");
   if (!queries.length) {
@@ -109,6 +129,7 @@ async function check(idea) {
   $("#out").replaceChildren();
   const url = new URLSearchParams({ q: idea });
   if ($("#other").checked) url.set("other", "1");
+  if (exact) url.set("exact", "1");
   history.replaceState(null, "", `?${url}`);
   const key = `shipsong:find:${queries.join("|")}`;
   try {
@@ -117,7 +138,7 @@ async function check(idea) {
       search = await runSearch(queries, { onProgress: (i, n) => { status.textContent = `Searching GitHub, ${i} of ${n}.`; } });
       if (!search.failed.length) try { sessionStorage.setItem(key, JSON.stringify({ at: Date.now(), search })); } catch { /* full or private */ }
     }
-    last = { parsed, search };
+    last = { parsed, search, idea };
     status.textContent = "";
     render();
   } catch {
@@ -134,4 +155,4 @@ $("#other").onchange = render;
 const params = new URLSearchParams(location.search);
 $("#other").checked = params.get("other") === "1";
 const q = (params.get("q") || "").slice(0, 200);
-if (q) { $("#idea").value = q; check(q); } else $("#idea").focus();
+if (q) { $("#idea").value = q; check(q, params.get("exact") === "1"); } else $("#idea").focus();
