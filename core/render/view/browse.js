@@ -18,6 +18,7 @@ function showForm(message) {
       <button class="btn go" type="submit">Draw it</button>
     </form>
     <p id="viewHint" class="hint"></p>
+    <p class="hint"><a href="../find/">Thinking of building something? See if it already exists.</a></p>
   `;
   $("#viewHint").textContent = message || "Only links that look exactly like github.com/owner/repo.";
   const form = $("#viewForm");

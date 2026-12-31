@@ -109,6 +109,48 @@ try {
     } finally { s.close(); }
   }
 
+  /* ---- 4: /find draws a verdict from GitHub's answers, safely ---- */
+  {
+    const files = { "/find/": ["find/index.html", "text/html"], "/find/find.js": ["find/find.js", "text/javascript"], "/find-logic.js": ["find-logic.js", "text/javascript"] };
+    const s = http.createServer((req, res) => {
+      const f = files[new URL(req.url, "http://x").pathname];
+      if (!f) { res.statusCode = 404; return res.end(); }
+      res.setHeader("Content-Type", f[1]); res.end(readFileSync(new URL(f[0], root)));
+    });
+    await new Promise(r => s.listen(0, r));
+    const hit = (full_name, spdx_id, description) => ({ full_name, name: full_name.split("/")[1], description, topics: [], stargazers_count: 4200, license: { spdx_id }, pushed_at: "2026-01-02T00:00:00Z", fork: false, private: false });
+    const items = [hit("example/flagger", "MIT", "Feature flags <img src=x onerror=window.pwned=1>"), hit("example/copyleft", "AGPL-3.0", "Feature flags server")];
+    try {
+      for (const [name, o] of [["phone", { viewport: { width: 390, height: 844 }, isMobile: true }], ["laptop", { viewport: { width: 1366, height: 768 } }]]) {
+        const p = await (await browser.newContext(o)).newPage(), wrong = [];
+        p.setDefaultTimeout(10_000);
+        p.on("pageerror", e => wrong.push(String(e)));
+        let limited = false;
+        await p.route("https://api.github.com/**", r => r.fulfill(limited
+          ? { status: 403, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "{}" }
+          : { status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ items }) }));
+        await p.goto(`http://localhost:${s.address().port}/find/`);
+        await p.fill("#idea", "feature flags"); await p.click("#go");
+        await p.waitForSelector(".verdict");
+        assert.match(await p.textContent(".verdict h2"), /^Yes/);
+        assert.equal(await p.locator(".repo h3").first().textContent(), "example/flagger");
+        assert.match(await p.textContent("#out"), /Not counted: license/);
+        assert.equal(await p.evaluate(() => window.pwned), undefined, "repo text is never markup");
+        assert.equal(await p.locator(".repo img").count(), 0);
+        await p.check("#other");
+        assert.equal(await p.locator("h2.group").first().textContent(), "Matches");
+        assert.doesNotMatch(await p.textContent("#out"), /Not counted: license/);
+        limited = true;
+        await p.fill("#idea", "invoice reminders"); await p.click("#go");
+        await p.waitForFunction(() => /Couldn't finish/.test(document.querySelector(".verdict h2")?.textContent || ""));
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${name}: /find is wider than the screen`);
+        await p.screenshot({ path: `${shots}/${name}-find.png`, fullPage: true });
+        assert.deepEqual(wrong, [], "no errors on /find");
+      }
+      said.push("find: ok");
+    } finally { s.close(); }
+  }
+
   console.log(`::notice title=shipsong-page::${said.join("; ")}. All as expected.`);
 } catch (e) { console.log(`::error title=shipsong-page::${String(e.message || e).replace(/\n/g, " ").slice(0, 900)}`); process.exitCode = 1; }
 finally { await browser.close(); }
