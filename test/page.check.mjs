@@ -142,7 +142,7 @@ try {
         assert.doesNotMatch(await p.textContent("#out"), /Not counted: license/);
         /* a "yes" from a half-finished check says so */
         allow = 1;
-        await p.fill("#idea", "feature flag rollout"); await p.click("#go");
+        await p.fill("#idea", "feature flags like Zorbly"); await p.click("#go");
         await p.waitForFunction(() => /searches ran, so there may be more/.test(document.querySelector(".verdict")?.textContent || ""));
         limited = true;
         await p.fill("#idea", "invoice reminders"); await p.click("#go");
