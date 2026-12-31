@@ -125,8 +125,8 @@ try {
         const p = await (await browser.newContext(o)).newPage(), wrong = [];
         p.setDefaultTimeout(10_000);
         p.on("pageerror", e => wrong.push(String(e)));
-        let limited = false;
-        await p.route("https://api.github.com/**", r => r.fulfill(limited
+        let limited = false, allow = Infinity;
+        await p.route("https://api.github.com/**", r => r.fulfill(limited || allow-- <= 0
           ? { status: 403, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: "{}" }
           : { status: 200, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ items }) }));
         await p.goto(`http://localhost:${s.address().port}/find/`);
@@ -140,6 +140,10 @@ try {
         await p.check("#other");
         assert.equal(await p.locator("h2.group").first().textContent(), "Matches");
         assert.doesNotMatch(await p.textContent("#out"), /Not counted: license/);
+        /* a "yes" from a half-finished check says so */
+        allow = 1;
+        await p.fill("#idea", "feature flag service"); await p.click("#go");
+        await p.waitForFunction(() => /searches ran, so there may be more/.test(document.querySelector(".verdict")?.textContent || ""));
         limited = true;
         await p.fill("#idea", "invoice reminders"); await p.click("#go");
         await p.waitForFunction(() => /Couldn't finish/.test(document.querySelector(".verdict h2")?.textContent || ""));

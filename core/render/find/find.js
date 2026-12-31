@@ -43,10 +43,13 @@ function group(title, list, limit) {
 }
 
 function headline(verdict, j, search) {
+  const partial = search.failed.length
+    ? `Only ${search.ran.length} of ${search.ran.length + search.failed.length} searches ran, so there may be more. Check again in a minute.`
+    : "";
   const outside = j.unlicensed.length
     ? `${count(j.unlicensed.length, "related repo is", "related repos are")} listed below but not counted, because of the license.`
     : "";
-  if (verdict === "yes") return ["Yes, it looks like it exists", `${count(j.matches.length, "repo matches", "repos match")} your words. ${outside}`];
+  if (verdict === "yes") return ["Yes, it looks like it exists", `${count(j.matches.length, "repo matches", "repos match")} your words. ${outside} ${partial}`];
   if (verdict === "unfinished") {
     const wait = Math.max(0, Math.ceil((search.retryAt - Date.now()) / 1000));
     const why = search.retryAt
