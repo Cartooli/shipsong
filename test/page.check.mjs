@@ -111,7 +111,7 @@ try {
 
   /* ---- 4: /find draws a verdict from GitHub's answers, safely ---- */
   {
-    const files = { "/find/": ["find/index.html", "text/html"], "/find/find.js": ["find/find.js", "text/javascript"], "/find-logic.js": ["find-logic.js", "text/javascript"] };
+    const files = { "/find/": ["find/index.html", "text/html"], "/find/find.js": ["find/find.js", "text/javascript"], "/find-logic.js": ["find-logic.js", "text/javascript"], "/find-words.js": ["find-words.js", "text/javascript"] };
     const s = http.createServer((req, res) => {
       const f = files[new URL(req.url, "http://x").pathname];
       if (!f) { res.statusCode = 404; return res.end(); }
@@ -142,7 +142,7 @@ try {
         assert.doesNotMatch(await p.textContent("#out"), /Not counted: license/);
         /* a "yes" from a half-finished check says so */
         allow = 1;
-        await p.fill("#idea", "feature flag service"); await p.click("#go");
+        await p.fill("#idea", "feature flags like Zorbly"); await p.click("#go");
         await p.waitForFunction(() => /searches ran, so there may be more/.test(document.querySelector(".verdict")?.textContent || ""));
         limited = true;
         await p.fill("#idea", "invoice reminders"); await p.click("#go");

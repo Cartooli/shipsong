@@ -57,7 +57,9 @@ The `/find` page takes what you are thinking of building and says whether a publ
 
 - It runs in the visitor's browser against GitHub's public search. No token, no server, no cost.
 - GitHub allows about 10 searches a minute from one network, and one check uses up to 8. If it runs out, the page says it couldn't finish instead of saying no.
-- It matches words (and close words) against names, descriptions and topics. It does not understand meaning, so a repo that describes itself differently can be missed.
+- It reads what the idea means before searching: kinds of software ("book time with me" is meeting booking), products people name ("like Trello"), and single-letter typos. The lists are plain data in `core/render/find-words.js`; a missing kind is a one-line addition.
+- It matches that against names, descriptions and topics, and each result says why it is there. No AI model: the same idea and the same search answers give the same result. A kind of software the lists don't know is matched word for word, so it can still be missed.
+- `node test/find-eval.mjs <cache-dir>` scores it against real GitHub search on the ideas in `test/find-ideas.json` (needs the `gh` CLI; not part of `npm test`).
 
 ## Local sample
 
