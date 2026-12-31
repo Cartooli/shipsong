@@ -13,32 +13,32 @@
     "nodeSource": "package.json#engines.node"
   },
   "runner": {
-    "version": "0.2.0",
+    "version": "0.2.1",
     "assets": [
       {
         "target": "darwin-amd64",
-        "url": "https://clime-two.vercel.app/dl/clime/0.2.0/clime-darwin-amd64",
-        "sha256": "eb4214eaef273540480df8bd957776d136720e175d8298e179d6eeafe2fe4a29"
+        "url": "https://clime-two.vercel.app/dl/clime/0.2.1/clime-darwin-amd64",
+        "sha256": "c376da28da9c54734d07df8acdac75dc74bb7ac1c858e9c15c832b00e9ef26f8"
       },
       {
         "target": "darwin-arm64",
-        "url": "https://clime-two.vercel.app/dl/clime/0.2.0/clime-darwin-arm64",
-        "sha256": "bf42f66b2f2364ffdf8dcfa7fc380f13fe523e497b889f8a2c7cb46cc6ad1996"
+        "url": "https://clime-two.vercel.app/dl/clime/0.2.1/clime-darwin-arm64",
+        "sha256": "b583cdb27d11d4ec0ba2dd8dc4fb99b7a66a85b9cdfb40a60ea26c7048d1c00b"
       },
       {
         "target": "linux-amd64",
-        "url": "https://clime-two.vercel.app/dl/clime/0.2.0/clime-linux-amd64",
-        "sha256": "f4839369acfe69ccfc06b71627bb49028691d17ce4e3926a623af584e6a1e782"
+        "url": "https://clime-two.vercel.app/dl/clime/0.2.1/clime-linux-amd64",
+        "sha256": "4e511612b8b17a335ddbe0b977692aeb409680dd6de90636585a96caa635a412"
       },
       {
         "target": "linux-arm64",
-        "url": "https://clime-two.vercel.app/dl/clime/0.2.0/clime-linux-arm64",
-        "sha256": "8df94f3401bccd86b420dca9509e2feea1179b04a816affd307e54f346d09662"
+        "url": "https://clime-two.vercel.app/dl/clime/0.2.1/clime-linux-arm64",
+        "sha256": "b1be8155ef0e1f864e4bb8f3ee0e6541a086b313d4a87878e912134127de8fe0"
       },
       {
         "target": "windows-amd64",
-        "url": "https://clime-two.vercel.app/dl/clime/0.2.0/clime-windows-amd64.exe",
-        "sha256": "19de2f2b55763a5b6c889ed0a6cafba40751929883a6925dd9989196ec699506"
+        "url": "https://clime-two.vercel.app/dl/clime/0.2.1/clime-windows-amd64.exe",
+        "sha256": "412a701dbd31d8e1101e9577457bbe2dec5d2eb915c1456fa0a395d18e3909ac"
       }
     ]
   },
