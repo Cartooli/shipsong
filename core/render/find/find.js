@@ -85,7 +85,8 @@ function render() {
   const verdict = verdictFor(j, search);
   const [title, text] = headline(verdict, j, search);
   const out = $("#out");
-  out.replaceChildren(
+  /* replaceChildren would print an absent part as the word "null". */
+  out.replaceChildren(...[
     el("section", { className: "verdict" },
       el("h2", { textContent: title }),
       el("p", { textContent: text.trim() }),
@@ -103,7 +104,7 @@ function render() {
       el("summary", { textContent: "What was searched" }),
       el("p", { className: "small", textContent: `Public repos with 1,000+ stars, forks left out. ${j.lists ? `${count(j.lists, "list or tutorial", "lists and tutorials")} skipped.` : ""}` }),
       el("ul", {}, ...search.ran.map(q => el("li", {}, link(`https://github.com/search?type=repositories&q=${encodeURIComponent(q)}`, q))),
-        ...search.failed.map(q => el("li", { textContent: `${q} (did not run)` })))));
+        ...search.failed.map(q => el("li", { textContent: `${q} (did not run)` }))))].filter(Boolean));
 }
 
 function cached(key) {

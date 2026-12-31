@@ -135,6 +135,7 @@ try {
         assert.match(await p.textContent(".verdict h2"), /^Yes/);
         assert.equal(await p.locator(".repo h3").first().textContent(), "example/flagger");
         assert.match(await p.textContent("#out"), /Not counted: license/);
+        assert.ok(!(await p.evaluate(() => [...document.querySelector("#out").childNodes].some(n => n.nodeType === Node.TEXT_NODE))), "no stray text such as null");
         assert.equal(await p.evaluate(() => window.pwned), undefined, "repo text is never markup");
         assert.equal(await p.locator(".repo img").count(), 0);
         await p.check("#other");
