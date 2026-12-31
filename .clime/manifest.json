@@ -1,0 +1,204 @@
+{
+  "schemaVersion": 1,
+  "bundleVersion": "1.0.0",
+  "repo": {
+    "fullName": "cartooli/shipsong",
+    "commit": "ca697b6d486fad7f24de15f37f28edefd8081623",
+    "ecosystem": "node",
+    "packageManager": "npm",
+    "workspace": null
+  },
+  "runtime": {
+    "node": "22.x",
+    "nodeSource": "package.json#engines.node"
+  },
+  "runner": {
+    "version": "0.2.0",
+    "assets": [
+      {
+        "target": "darwin-amd64",
+        "url": "https://clime-two.vercel.app/dl/clime/0.2.0/clime-darwin-amd64",
+        "sha256": "eb4214eaef273540480df8bd957776d136720e175d8298e179d6eeafe2fe4a29"
+      },
+      {
+        "target": "darwin-arm64",
+        "url": "https://clime-two.vercel.app/dl/clime/0.2.0/clime-darwin-arm64",
+        "sha256": "bf42f66b2f2364ffdf8dcfa7fc380f13fe523e497b889f8a2c7cb46cc6ad1996"
+      },
+      {
+        "target": "linux-amd64",
+        "url": "https://clime-two.vercel.app/dl/clime/0.2.0/clime-linux-amd64",
+        "sha256": "f4839369acfe69ccfc06b71627bb49028691d17ce4e3926a623af584e6a1e782"
+      },
+      {
+        "target": "linux-arm64",
+        "url": "https://clime-two.vercel.app/dl/clime/0.2.0/clime-linux-arm64",
+        "sha256": "8df94f3401bccd86b420dca9509e2feea1179b04a816affd307e54f346d09662"
+      },
+      {
+        "target": "windows-amd64",
+        "url": "https://clime-two.vercel.app/dl/clime/0.2.0/clime-windows-amd64.exe",
+        "sha256": "19de2f2b55763a5b6c889ed0a6cafba40751929883a6925dd9989196ec699506"
+      }
+    ]
+  },
+  "env": [],
+  "steps": [
+    {
+      "id": "install",
+      "title": "Install the packages",
+      "kind": "install",
+      "run": [
+        "npm",
+        "ci"
+      ],
+      "timeoutSec": 600,
+      "success": {
+        "exitCode": 0
+      },
+      "sources": [
+        "package-lock.json"
+      ],
+      "explain": "Installs exactly the packages the lockfile lists.",
+      "doneWhen": "The command ends without an error."
+    },
+    {
+      "id": "start",
+      "title": "Start the app",
+      "kind": "start",
+      "run": [
+        "npm",
+        "run",
+        "start"
+      ],
+      "requires": [
+        "install"
+      ],
+      "timeoutSec": 60,
+      "success": {
+        "port": 3000
+      },
+      "sources": [
+        "package.json#scripts.start"
+      ],
+      "explain": "Starts the app on your own computer.",
+      "doneWhen": "The app answers at http://127.0.0.1:3000/."
+    },
+    {
+      "id": "health",
+      "title": "Check that the page loads",
+      "kind": "health",
+      "run": [
+        "npm",
+        "run",
+        "start"
+      ],
+      "requires": [
+        "start"
+      ],
+      "timeoutSec": 30,
+      "success": {
+        "http": {
+          "url": "http://127.0.0.1:3000/",
+          "status": 200
+        }
+      },
+      "sources": [
+        "package.json#scripts.start"
+      ],
+      "explain": "Asks the running app for its first page.",
+      "doneWhen": "The page answers with status 200."
+    },
+    {
+      "id": "test",
+      "title": "Run the tests",
+      "kind": "test",
+      "run": [
+        "npm",
+        "run",
+        "test"
+      ],
+      "requires": [
+        "install"
+      ],
+      "timeoutSec": 600,
+      "success": {
+        "exitCode": 0
+      },
+      "sources": [
+        "package.json#scripts.test"
+      ],
+      "explain": "Runs the project's own test script.",
+      "doneWhen": "The command ends without an error."
+    }
+  ],
+  "commands": {
+    "check": {},
+    "setup": {},
+    "start": {
+      "flags": [
+        {
+          "name": "--port",
+          "short": "-p",
+          "type": "int",
+          "min": 1,
+          "max": 65535,
+          "default": 3000
+        }
+      ]
+    },
+    "health": {},
+    "doctor": {},
+    "test": {},
+    "fix": {
+      "flags": [
+        {
+          "name": "--yes",
+          "type": "bool"
+        }
+      ]
+    }
+  },
+  "errors": [
+    {
+      "code": "E_PACKAGE",
+      "match": [
+        "ERR_MODULE_NOT_FOUND",
+        "Cannot find package",
+        "Cannot find module"
+      ],
+      "exitCode": 21,
+      "what": "A package or file the project needs could not be found.",
+      "why": "The code loads something that is not installed here.",
+      "next": {
+        "text": "Run clime setup again. If it still fails, ask the project owner to list the package in package.json.",
+        "command": "clime setup"
+      }
+    },
+    {
+      "code": "E_BROWSER",
+      "match": [
+        "Chromium distribution 'chrome' is not found",
+        "Executable doesn't exist at"
+      ],
+      "exitCode": 22,
+      "what": "A browser the project needs is not installed.",
+      "why": "This step drives a real browser, such as Google Chrome.",
+      "next": {
+        "text": "Install Google Chrome, or the browser named in the local log, and retry."
+      }
+    },
+    {
+      "code": "E_PORT",
+      "match": [
+        "EADDRINUSE"
+      ],
+      "exitCode": 14,
+      "what": "The local port is busy.",
+      "why": "Another program is already using it.",
+      "next": {
+        "text": "Close the other app using that port and retry."
+      }
+    }
+  ]
+}
