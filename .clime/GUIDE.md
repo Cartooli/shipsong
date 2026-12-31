@@ -3,7 +3,7 @@
 ## What this is
 
 Clime wrote this guide from the files in cartooli/shipsong at commit ca697b6d486f.
-It has not been run yet.
+Ran from a fresh copy: 2026-12-31 on Linux with Node 22.
 
 ## Before you start
 
