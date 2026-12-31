@@ -24,6 +24,7 @@ jobs:
       - run: node test/shape.test.mjs
       - run: node test/read-github.test.mjs
       - run: node test/viewer.test.mjs
+      - run: node test/find.test.mjs
       - run: node test/worker.test.mjs
       - run: npm install --no-save --no-audit --no-fund --ignore-scripts playwright-core@1.63.0
       - run: node test/safe.test.mjs

@@ -51,6 +51,14 @@ npx wrangler secret put GITHUB_READ_TOKEN
 
 Basic Workers logs stay on; tracing is off on purpose to keep usage low. Create the token as a **fine-grained** GitHub personal access token with **no repository access** and an expiry date. The service only reads public repos, so the token needs no scopes. After deploy, put the printed Worker URL into `core/render/view/lookup.js` (it starts empty on purpose).
 
+## Already built?
+
+The `/find` page takes what you are thinking of building and says whether a public GitHub repo with 1,000+ stars and an open source license already does it: **yes**, **partly** or **no close match**. MIT, Apache 2.0 and BSD count by default; a tick box adds other open source licenses. Each result links to its Shipsong picture.
+
+- It runs in the visitor's browser against GitHub's public search. No token, no server, no cost.
+- GitHub allows about 10 searches a minute from one network, and one check uses up to 8. If it runs out, the page says it couldn't finish instead of saying no.
+- It matches words (and close words) against names, descriptions and topics. It does not understand meaning, so a repo that describes itself differently can be missed.
+
 ## Local sample
 
 The sample in this repo draws made-up data for `example/sprout` from `core/render/data.json`. Nothing on the page can change your repo; it only draws the picture.

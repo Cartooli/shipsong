@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Already built? | Shipsong</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Type what you are thinking of building and see if a public GitHub repo with 1,000+ stars already does it.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#FFD3DF,#230512);--ink:light-dark(#2B0716,#FFE6EE);--card:light-dark(#FFF4F7,#3B0F21);--soft:light-dark(#FFBCCF,#4D1830);--line:light-dark(#2B0716,#0F0207);
+--fat:"Bagel Fat One","Arial Rounded MT Bold",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-wrap:anywhere}
+a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px;border-radius:12px}
+header,main{max-width:760px;margin:auto;padding:12px 16px}
+header a{font:400 26px/1 var(--fat);text-decoration:none}
+h1,h2{font-family:var(--fat);font-weight:400;line-height:1.1;margin:0 0 8px}
+h1{font-size:clamp(34px,7vw,52px)}h2{font-size:clamp(24px,5vw,32px)}
+p{margin:0 0 10px}
+form{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0 8px}
+input[type=text]{flex:1 1 260px;min-height:48px;padding:8px 16px;border-radius:99px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 16px Figtree,system-ui,sans-serif}
+button{min-height:48px;padding:8px 22px;border-radius:99px;border:2px solid var(--line);background:var(--ink);color:var(--bg);font:800 16px Figtree,system-ui,sans-serif;cursor:pointer}
+button:disabled{opacity:.6;cursor:default}
+.opt{flex-basis:100%;display:flex;gap:8px;align-items:center;min-height:32px;font-weight:600}
+.opt input{width:20px;height:20px;accent-color:var(--ink)}
+.small{font-size:14px;opacity:.85}
+.verdict{background:var(--card);border:2px solid var(--line);border-radius:24px;padding:18px;margin:18px 0}
+.verdict p:last-child{margin:0}
+.repo{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px 16px;margin:10px 0}
+.repo h3{margin:0 0 4px;font-size:18px}
+.repo p{margin:0 0 6px}
+.meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;font-weight:800}
+details{margin:14px 0}summary{font-weight:800;cursor:pointer;min-height:32px}
+h2.group{margin-top:24px}
+</style></head><body>
+<header><a href="../">Shipsong</a></header>
+<main>
+<h1>Already built?</h1>
+<p>Type what you are thinking of building. See if a public GitHub repo with 1,000+ stars and an open source license already does it.</p>
+<form id="findForm">
+  <input id="idea" type="text" maxlength="200" autocomplete="off" aria-label="What are you thinking of building?" placeholder="feature flags, PDF signing, cron job monitoring">
+  <button id="go" type="submit">Check</button>
+  <label class="opt"><input id="other" type="checkbox"> Also count GPL, AGPL, MPL and other open source licenses</label>
+</form>
+<p class="small">A few plain words work best. MIT, Apache 2.0 and BSD count unless you tick the box.</p>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="out"></div>
+<p class="small">This matches your words (and close ones) against each repo's name, description and topics. It can't understand meaning, so read a match before you rely on it, and try other words before you trust a "no".</p>
+</main>
+<script type="module" src="./find.js"></script>
+</body></html>
