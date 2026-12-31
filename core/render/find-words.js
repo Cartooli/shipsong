@@ -427,7 +427,7 @@ export const EVERYDAY_NAMES = new Set(
 export const SOFT = new Set((
   "customer customers client clients people person friend friends team teams company business small freelancer " +
   "freelancers student students teacher teachers family me time phone computer website web page pages inbox " +
-  "shared share collect answers subscribers notified notify goes down long tiny short ones busywork together " +
+  "shared share collect answers subscribers notified notify go goes going down long tiny short ones busywork together " +
   "automatically automate daily weekly personal private secure fast manage track keep save get write make turn " +
   "documents document files file address addresses stuff things right away when soon immediately instantly " +
   "without also both each every ever really just still tonight today week day days year plan free cloud version " +

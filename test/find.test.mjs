@@ -55,6 +55,8 @@ assert.ok(Object.values(PRODUCTS).every(id => INTENTS[id]), "every product point
 for (const idea of ["greenhouse watering monitor", "linear regression library", "pocket money for kids"]) assert.deepEqual(parseIdea(idea).like, [], idea);
 for (const idea of ["like Linear", "Ghost alternative", "Notion"]) assert.equal(parseIdea(idea).like.length, 1, idea);
 
+assert.deepEqual(words(parseIdea("like Pingdom, tell me when my websites go down")), ["uptime monitoring"]);
+
 /* typos: fixed when one known word is nearest, shown, and left alone on request */
 for (const [from, to] of [["shortner", "shortener"], ["pasword", "password"], ["signiture", "signature"], ["calendy", "calendly"], ["invocing", "invoicing"], ["databse", "database"]]) assert.equal(correct(from), to);
 for (const real of ["about", "paying", "studio", "apartment", "walking", "chart", "steam", "receipt", "brain", "relatives"]) assert.equal(correct(real), real);
