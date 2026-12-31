@@ -56,12 +56,22 @@ const repo = name => ["Cartooli", name].join("/");
 for (const ok of ["shipsong", "shipsong.git", "shipsong/pull/1", "shipsong."]) assert.ok(!OTHER_REPO.test(repo(ok)), ok);
 for (const bad of ["other", "shipsong-private", "shipsong2", "shipsong.site"]) assert.ok(OTHER_REPO.test(repo(bad)), bad);
 
+/* The Clime guide in .clime/ downloads its runner from one address. That address, there and nowhere else. */
+const hosted = (...parts) => parts.join(".");
+const CLIME_DOWNLOADS = `https://${hosted("clime-two", "vercel", "app")}/dl/clime/`;
+const allowed = (path, text) => (path.startsWith(".clime/") ? text.replaceAll(CLIME_DOWNLOADS, "") : text);
+const flags = (path, text) => pieces(allowed(path, text)).has(hosted("vercel", "app"));
+assert.ok(!flags(".clime/run.sh", `${CLIME_DOWNLOADS}0.2.0/runner`));
+assert.ok(flags("core/render/index.html", CLIME_DOWNLOADS));
+assert.ok(flags(".clime/run.sh", `https://${hosted("clime-two", "vercel", "app")}/admin`));
+assert.ok(flags(".clime/run.sh", `https://${hosted("other", "vercel", "app")}/dl/clime/`));
+
 const hits = [];
 for (const path of tracked) {
   let text;
   try { text = readFileSync(`${root}/${path}`, "utf8"); } catch { continue; }
   if (EMAIL.test(text)) hits.push(`${path}: email address`);
-  for (const p of pieces(text)) {
+  for (const p of pieces(allowed(path, text))) {
     if (FORBIDDEN.has(hash(p))) hits.push(`${path}: forbidden token`);
   }
   if (OTHER_REPO.test(text)) hits.push(`${path}: Cartooli/<other-repo>`);

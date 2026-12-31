@@ -1,0 +1,42 @@
+[
+  {
+    "code": "E_PACKAGE",
+    "match": [
+      "ERR_MODULE_NOT_FOUND",
+      "Cannot find package",
+      "Cannot find module"
+    ],
+    "exitCode": 21,
+    "what": "A package or file the project needs could not be found.",
+    "why": "The code loads something that is not installed here.",
+    "next": {
+      "text": "Run clime setup again. If it still fails, ask the project owner to list the package in package.json.",
+      "command": "clime setup"
+    }
+  },
+  {
+    "code": "E_BROWSER",
+    "match": [
+      "Chromium distribution 'chrome' is not found",
+      "Executable doesn't exist at"
+    ],
+    "exitCode": 22,
+    "what": "A browser the project needs is not installed.",
+    "why": "This step drives a real browser, such as Google Chrome.",
+    "next": {
+      "text": "Install Google Chrome, or the browser named in the local log, and retry."
+    }
+  },
+  {
+    "code": "E_PORT",
+    "match": [
+      "EADDRINUSE"
+    ],
+    "exitCode": 14,
+    "what": "The local port is busy.",
+    "why": "Another program is already using it.",
+    "next": {
+      "text": "Close the other app using that port and retry."
+    }
+  }
+]
