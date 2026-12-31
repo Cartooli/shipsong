@@ -66,9 +66,11 @@ The `/find` page takes what you are thinking of building and says whether a publ
 The sample in this repo draws made-up data for `example/sprout` from `core/render/data.json`. Nothing on the page can change your repo; it only draws the picture.
 
 ```bash
+npm ci                        # install exactly what the lockfile lists
 node test/sample.mjs          # refresh the sample data.json
-npx --yes serve core/render   # open the picture locally (also /view/)
-npm test                      # shaping, reader, viewer, Worker (wrangler), and leak checks
+npm start                     # open the picture at http://127.0.0.1:3000 (also /view/)
+npm test                      # shaping, reader, viewer, find, Worker (wrangler), and leak checks
+npm run test:browser          # picture checks in a real browser (needs Google Chrome)
 ```
 
 See [docs/data.json.md](docs/data.json.md) for the data format.
