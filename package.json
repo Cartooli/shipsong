@@ -6,12 +6,15 @@
     "node": "22.x"
   },
   "scripts": {
-    "test": "node test/shape.test.mjs && node test/read-github.test.mjs && node test/viewer.test.mjs && node test/find.test.mjs && node test/worker.test.mjs && node test/safe.test.mjs && node test/leak.test.mjs",
+    "start": "node core/serve.mjs",
+    "test": "node test/shape.test.mjs && node test/read-github.test.mjs && node test/viewer.test.mjs && node test/find.test.mjs && node test/worker.test.mjs && node test/leak.test.mjs",
+    "test:browser": "node test/safe.test.mjs && node test/page.check.mjs shots",
     "test:page": "node test/page.check.mjs shots",
     "test:worker": "node test/worker.test.mjs",
     "sample": "node test/sample.mjs"
   },
   "devDependencies": {
+    "playwright-core": "1.63.0",
     "wrangler": "4.177.0"
   }
 }
